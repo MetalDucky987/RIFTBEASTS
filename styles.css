@@ -255,33 +255,6 @@ body::before {
   cursor: grabbing;
 }
 
-.movement-hint {
-  position: absolute;
-  z-index: 8;
-  right: 14px;
-  bottom: 14px;
-  max-width: 250px;
-  padding: 9px 11px;
-  border: 1px solid rgba(112, 217, 255, 0.28);
-  border-radius: 12px;
-  color: var(--muted);
-  background: rgba(8, 9, 24, 0.78);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-  font-size: 0.7rem;
-  line-height: 1.4;
-  text-align: center;
-  backdrop-filter: blur(8px);
-}
-
-.movement-hint {
-  padding: 8px;
-  border-radius: 14px;
-}
-
-.movement-hint > span {
-  display: none;
-}
-
 .mini-map {
   position: absolute;
   z-index: 9;
@@ -319,45 +292,6 @@ body::before {
 .mini-map-label strong {
   color: var(--cyan);
   letter-spacing: 0.04em;
-}
-
-.touch-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 42px);
-  grid-template-rows: repeat(2, 38px);
-  justify-content: center;
-  gap: 4px;
-  margin-top: 7px;
-}
-
-.touch-pad button {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--ink);
-  background: var(--panel-light);
-  font: inherit;
-  font-weight: 900;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.touch-pad button:first-child {
-  grid-column: 2;
-}
-
-.touch-pad button:nth-child(2) {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.touch-pad button:nth-child(3) {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.touch-pad button:nth-child(4) {
-  grid-column: 3;
-  grid-row: 2;
 }
 
 .interaction-prompt {
@@ -1708,15 +1642,6 @@ input:focus {
   }
 
   .creator-preview-card {
-    display: none;
-  }
-
-  .movement-hint {
-    right: 10px;
-    bottom: 10px;
-  }
-
-  .movement-hint > span {
     display: none;
   }
 

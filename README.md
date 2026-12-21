@@ -23,10 +23,11 @@ Then open http://127.0.0.1:8000/.
 
 - Procedural 3D worlds and creatures rendered with WebGL
 - Custom 3D hero with skin, hair style, hair colour, outfit colour, and name
-- Third-person avatar movement with WASD, arrow keys, or touch controls
+- Third-person avatar movement with keyboard controls
+- Mouse-drag camera rotation and pitch with wheel zoom
 - Walkable world hub with proximity interactions instead of mode selection screens
 - Physical interaction points for trainers, biomes, card packs, tracks, and portals
-- Expanded connected world with eight biomes and twenty-four interactive sub-biomes
+- Expanded connected world with eight biomes, twenty-four interactive sub-biomes, height-mapped terrain, vegetation, rocks, and weather detail
 - Live mini map showing the player and nearby destinations
 - Story campaign with seven trainers and hidden-rift trials
 - Free Roam with elemental biomes, captures, and guardians

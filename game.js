@@ -4,7 +4,6 @@ import { RiftWorld } from "./world3d.js";
 
 const screen = document.querySelector("#screen");
 const worldHost = document.querySelector("#world-3d");
-const movementHint = document.querySelector(".movement-hint");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const miniMap = document.querySelector("#mini-map");
 const miniMapCanvas = document.querySelector("#mini-map-canvas");
@@ -409,7 +408,7 @@ function setView(html) {
       <div class="game-content">${html}</div>
     </div>
   `;
-  screen.prepend(worldHost, movementHint, interactionPrompt, miniMap);
+  screen.prepend(worldHost, interactionPrompt, miniMap);
   if (riftWorld) riftWorld.setScene(stageType);
 }
 
