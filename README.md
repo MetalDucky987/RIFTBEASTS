@@ -26,6 +26,8 @@ Then open http://127.0.0.1:8000/.
 - Third-person avatar movement with WASD, arrow keys, or touch controls
 - Walkable world hub with proximity interactions instead of mode selection screens
 - Physical interaction points for trainers, biomes, card packs, tracks, and portals
+- Expanded connected world with eight biomes and twenty-four interactive sub-biomes
+- Live mini map showing the player and nearby destinations
 - Story campaign with seven trainers and hidden-rift trials
 - Free Roam with elemental biomes, captures, and guardians
 - Card Opener with randomized packs and a collection binder

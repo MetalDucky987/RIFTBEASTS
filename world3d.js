@@ -61,6 +61,9 @@ export class RiftWorld {
     this.interactionPoints = [];
     this.activeInteraction = null;
     this.onInteraction = () => {};
+    this.mapPoints = [];
+    this.mapBounds = 44;
+    this.mapEnabled = false;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.1, 180);
@@ -106,13 +109,13 @@ export class RiftWorld {
 
   buildTerrain() {
     this.groundMaterial = material(GROUND_COLORS.intro, 0.95);
-    this.ground = new THREE.Mesh(new THREE.CircleGeometry(44, 64), this.groundMaterial);
+    this.ground = new THREE.Mesh(new THREE.CircleGeometry(125, 96), this.groundMaterial);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
     this.world.add(this.ground);
 
     const pathMaterial = material(0x756d68, 1);
-    this.path = new THREE.Mesh(new THREE.PlaneGeometry(7, 82), pathMaterial);
+    this.path = new THREE.Mesh(new THREE.PlaneGeometry(8, 235), pathMaterial);
     this.path.rotation.x = -Math.PI / 2;
     this.path.position.y = 0.015;
     this.path.position.z = -3;
@@ -139,10 +142,32 @@ export class RiftWorld {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    for (let index = 0; index < 36; index += 1) {
+    const regions = [
+      [[-72, -72], 0x315c42], [[0, -92], 0x527e91], [[72, -72], 0x74423b], [[92, 0], 0x5a3c39],
+      [[72, 72], 0x73919a], [[0, 92], 0x687a42], [[-72, 72], 0x394f79], [[-92, 0], 0x3b315d],
+    ];
+    regions.forEach(([[x, z], color], regionIndex) => {
+      const region = new THREE.Mesh(
+        new THREE.CircleGeometry(30, 48),
+        material(color, 1),
+      );
+      region.rotation.x = -Math.PI / 2;
+      region.position.set(x, 0.012 + regionIndex * 0.0001, z);
+      region.receiveShadow = true;
+      this.decor.add(region);
+      for (let pathIndex = 0; pathIndex < 3; pathIndex += 1) {
+        const angle = pathIndex * Math.PI * 2 / 3 - Math.PI / 2;
+        const path = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 34), material(0x766e63, 1));
+        path.rotation.x = -Math.PI / 2;
+        path.rotation.z = -angle;
+        path.position.set(x + Math.cos(angle) * 8.5, 0.025, z + Math.sin(angle) * 8.5);
+        this.decor.add(path);
+      }
+    });
+    for (let index = 0; index < 74; index += 1) {
       const side = index % 2 === 0 ? -1 : 1;
-      const x = side * (7 + random() * 27);
-      const z = -31 + random() * 67;
+      const x = side * (8 + random() * 105);
+      const z = -110 + random() * 220;
       const scale = 0.7 + random() * 1.3;
       const tree = new THREE.Group();
       addMesh(tree, new THREE.CylinderGeometry(0.22, 0.38, 2.3, 7), 0x604536, [0, 1.15, 0], [scale, scale, scale]);
@@ -153,12 +178,12 @@ export class RiftWorld {
       this.decor.add(tree);
     }
 
-    for (let index = 0; index < 20; index += 1) {
+    for (let index = 0; index < 48; index += 1) {
       const crystal = addMesh(
         this.decor,
         new THREE.OctahedronGeometry(0.35 + random() * 0.65, 0),
         index % 2 ? 0xb99cff : 0x70d9ff,
-        [(random() - 0.5) * 54, 0.6, -25 + random() * 58],
+        [(random() - 0.5) * 220, 0.6, (random() - 0.5) * 220],
         [1, 1.8, 1],
         [0, random() * Math.PI, 0],
       );
@@ -359,6 +384,28 @@ export class RiftWorld {
     this.onInteraction = onInteraction;
   }
 
+  configureMinimap(points, bounds = 44, enabled = true) {
+    this.mapPoints = points.map((point) => ({
+      key: point.key,
+      label: point.mapLabel || point.label,
+      color: point.color || 0x70d9ff,
+      position: [...point.position],
+      kind: point.kind,
+    }));
+    this.mapBounds = bounds;
+    this.mapEnabled = enabled;
+    this.host.dataset.mapMarkers = String(this.mapPoints.length);
+    this.host.dispatchEvent(new CustomEvent("mapchange", {
+      detail: {
+        enabled,
+        points: this.mapPoints,
+        bounds,
+        player: [this.player.position.x, this.player.position.z],
+        yaw: this.cameraYaw - this.player.rotation.y,
+      },
+    }));
+  }
+
   buildInteractionLandmark(group, kind, color) {
     if (kind === "trainer") {
       addMesh(group, new THREE.CapsuleGeometry(0.42, 1.1, 5, 10), 0x59617b, [0, 1.1, 0], [1, 1, 0.72]);
@@ -387,6 +434,8 @@ export class RiftWorld {
     this.interactionPoints.forEach((point) => this.world.remove(point.group));
     this.interactionPoints = [];
     this.activeInteraction = null;
+    this.mapEnabled = false;
+    this.host.dispatchEvent(new CustomEvent("mapchange", { detail: { enabled: false } }));
   }
 
   teleport(position) {
@@ -427,11 +476,9 @@ export class RiftWorld {
       this.playerVelocity.lerp(target.multiplyScalar(7.2), Math.min(1, delta * 9));
       this.player.rotation.y = THREE.MathUtils.lerp(this.player.rotation.y, angle, Math.min(1, delta * 12));
       this.player.position.addScaledVector(this.playerVelocity, delta);
-      const radial = Math.hypot(this.player.position.x, this.player.position.z);
-      if (radial > 34) {
-        this.player.position.x *= 34 / radial;
-        this.player.position.z *= 34 / radial;
-      }
+      const mapLimit = Math.max(34, this.mapBounds - 8);
+      this.player.position.x = THREE.MathUtils.clamp(this.player.position.x, -mapLimit, mapLimit);
+      this.player.position.z = THREE.MathUtils.clamp(this.player.position.z, -mapLimit, mapLimit);
       const legs = this.player.getObjectByName("legs");
       legs.children[0].rotation.x = Math.sin(performance.now() * 0.012) * 0.55;
       legs.children[1].rotation.x = -legs.children[0].rotation.x;
@@ -495,6 +542,17 @@ export class RiftWorld {
     if (previousKey !== nearest?.key) {
       this.host.dispatchEvent(new CustomEvent("interactionchange", {
         detail: nearest ? { label: nearest.label, key: nearest.key } : null,
+      }));
+    }
+    if (this.mapEnabled) {
+      this.host.dispatchEvent(new CustomEvent("mapmove", {
+        detail: {
+          player: [this.player.position.x, this.player.position.z],
+          yaw: this.player.rotation.y,
+          activeKey: this.activeInteraction?.key || null,
+          points: this.mapPoints,
+          bounds: this.mapBounds,
+        },
       }));
     }
     this.renderer.render(this.scene, this.camera);

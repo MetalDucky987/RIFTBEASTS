@@ -6,6 +6,10 @@ const screen = document.querySelector("#screen");
 const worldHost = document.querySelector("#world-3d");
 const movementHint = document.querySelector(".movement-hint");
 const interactionPrompt = document.querySelector("#interaction-prompt");
+const miniMap = document.querySelector("#mini-map");
+const miniMapCanvas = document.querySelector("#mini-map-canvas");
+const miniMapArea = document.querySelector("#mini-map-area");
+const miniMapContext = miniMapCanvas.getContext("2d");
 let riftWorld = null;
 
 function escapeHtml(value) {
@@ -36,12 +40,15 @@ function showWorldHub() {
   `);
   riftWorld.setScene("mode");
   riftWorld.teleport([0, 0, 8]);
-  riftWorld.setInteractionPoints([
+  const hubPoints = [
     { key: "story", label: "Begin the Champion Trial", kind: "trainer", color: 0x70d9ff, position: [-11, 0, -3] },
     { key: "free", label: "Explore the wild biomes", kind: "portal", color: 0x78dea4, position: [11, 0, -3] },
     { key: "cards", label: "Open the Rifter Card Market", kind: "cards", color: 0xffd66b, position: [-8, 0, 15] },
     { key: "tower", label: "Enter the Rift Tower", kind: "tower", color: 0xb99cff, position: [8, 0, 15] },
-  ], handleWorldInteraction);
+  ];
+  riftWorld.setInteractionPoints(hubPoints, handleWorldInteraction);
+  riftWorld.configureMinimap(hubPoints, 44);
+  miniMapArea.textContent = "Rift Hub";
 }
 
 function handleWorldInteraction(point) {
@@ -402,7 +409,7 @@ function setView(html) {
       <div class="game-content">${html}</div>
     </div>
   `;
-  screen.prepend(worldHost, movementHint, interactionPrompt);
+  screen.prepend(worldHost, movementHint, interactionPrompt, miniMap);
   if (riftWorld) riftWorld.setScene(stageType);
 }
 
@@ -1150,14 +1157,75 @@ function showBinder() {
 }
 
 const freeBiomes = [
-  { name: "Whispering Woods", element: "Nature", creature: "Bramble Badger" },
-  { name: "Crystal Caverns", element: "Ice", creature: "Prismwing" },
-  { name: "Ember Peaks", element: "Fire", creature: "Cinderling" },
-  { name: "Volcano Crater", element: "Dragon", creature: "Caldera Dragon" },
-  { name: "Frostwild Tundra", element: "Ice", creature: "Glacial Hare" },
-  { name: "Sunlit Savannah", element: "Nature", creature: "Verdant Stag" },
-  { name: "Tempest Archipelago", element: "Storm", creature: "Stormray" },
-  { name: "Void Observatory", element: "Cosmic", creature: "Orbitwing" },
+  {
+    name: "Whispering Woods", element: "Nature", creature: "Bramble Badger",
+    subBiomes: [
+      ["Moonlit Clearing", "Fireflies drift over silver grass."],
+      ["Ancient Hollow", "Roots twist around a deep, leafy hollow."],
+      ["Mossy Waterfall", "A hidden pool ripples beneath the falls."],
+    ],
+  },
+  {
+    name: "Crystal Caverns", element: "Ice", creature: "Prismwing",
+    subBiomes: [
+      ["Prism Tunnel", "Light splits into rainbow beams in the crystals."],
+      ["Echo Chamber", "Every footstep returns as a distant rumble."],
+      ["Crystal Lake", "Still water reflects the cavern ceiling."],
+    ],
+  },
+  {
+    name: "Ember Peaks", element: "Fire", creature: "Cinderling",
+    subBiomes: [
+      ["Cinder Ridge", "Warm ash blows across the mountain ridge."],
+      ["Phoenix Nest", "Scorched branches surround a towering nest."],
+      ["Steam Gorge", "Steam rises from cracks between the rocks."],
+    ],
+  },
+  {
+    name: "Volcano Crater", element: "Dragon", creature: "Caldera Dragon",
+    subBiomes: [
+      ["Lava Shelf", "A narrow ledge overlooks glowing lava."],
+      ["Obsidian Field", "Jagged dark rocks glitter in the heat."],
+      ["Dragon Nest", "Immense claw marks scar the stone around the nest."],
+    ],
+  },
+  {
+    name: "Frostwild Tundra", element: "Ice", creature: "Glacial Hare",
+    subBiomes: [
+      ["Aurora Ridge", "Coloured lights dance above the frozen ridge."],
+      ["Icebound Forest", "Hoarfrost covers the twisted trees."],
+      ["Glacial Lake", "The ice groans quietly across the lake."],
+    ],
+  },
+  {
+    name: "Sunlit Savannah", element: "Nature", creature: "Verdant Stag",
+    subBiomes: [
+      ["Golden Grove", "Ancient branches shelter luminous flowers."],
+      ["Baobab Plain", "Long shadows stretch across the grass."],
+      ["Sunstone Spring", "Crystal-clear water glows beneath the trees."],
+    ],
+  },
+  {
+    name: "Tempest Archipelago", element: "Storm", creature: "Stormray",
+    subBiomes: [
+      ["Thunder Island", "Blue lightning arcs between palm trees."],
+      ["Cloudbreaker Cove", "Storm waves crash against black stone."],
+      ["Eye of the Tempest", "The storm's centre hangs perfectly still."],
+    ],
+  },
+  {
+    name: "Void Observatory", element: "Cosmic", creature: "Orbitwing",
+    subBiomes: [
+      ["Star Lens", "An enormous telescope points into the dark."],
+      ["Orbit Garden", "Plants drift weightlessly around a shattered moon."],
+      ["Eclipse Dome", "Constellations shine across the polished floor."],
+    ],
+  },
+];
+
+const biomeCenters = [
+  [-72, -72], [0, -92], [72, -72], [92, 0],
+  [72, 72], [0, 92], [-72, 72], [-92, 0],
 ];
 
 function showFreeRoam() {
@@ -1172,21 +1240,69 @@ function showFreeRoam() {
       </div>
     </div>
   `);
-  riftWorld.setInteractionPoints(
-    freeBiomes.map((biome, index) => ({
-      key: String(index),
+  const mapPoints = [];
+  freeBiomes.forEach((biome, biomeIndex) => {
+    const [centerX, centerZ] = biomeCenters[biomeIndex];
+    mapPoints.push({
+      key: `biome:${biomeIndex}`,
       label: `Explore ${biome.name}`,
-      kind: index % 2 ? "creature" : "portal",
+      mapLabel: biome.name,
+      kind: "portal",
       color: Number.parseInt(elementHex(biome.element).slice(1), 16),
-      position: [
-        -18 + (index % 4) * 12,
-        0,
-        index < 4 ? -6 : 15,
-      ],
-    })),
-    (point) => showFreeBiome(freeBiomes[Number(point.key)]),
-  );
+      position: [centerX, 0, centerZ],
+    });
+    biome.subBiomes.forEach(([name], subIndex) => {
+      const angle = (subIndex * Math.PI * 2) / biome.subBiomes.length - Math.PI / 2;
+      mapPoints.push({
+        key: `sub:${biomeIndex}:${subIndex}`,
+        label: `Explore ${name} — ${biome.name}`,
+        mapLabel: name,
+        kind: subIndex === 0 ? "creature" : subIndex === 1 ? "trainer" : "tower",
+        color: Number.parseInt(elementHex(biome.element).slice(1), 16),
+        position: [centerX + Math.cos(angle) * 17, 0, centerZ + Math.sin(angle) * 17],
+      });
+    });
+  });
+  riftWorld.setInteractionPoints(mapPoints, (point) => {
+    const [scope, biomeIndexText, subIndexText] = point.key.split(":");
+    const biome = freeBiomes[Number(biomeIndexText)];
+    if (scope === "sub") {
+      showSubBiome(biome, Number(subIndexText));
+    } else {
+      showFreeBiome(biome);
+    }
+  });
+  riftWorld.configureMinimap(mapPoints, 125);
+  miniMapArea.textContent = "Rift Kingdom";
   riftWorld.setScene("roam");
+}
+
+function showSubBiome(biome, subIndex) {
+  const [name, description] = biome.subBiomes[subIndex];
+  const [centerX, centerZ] = biomeCenters[freeBiomes.indexOf(biome)];
+  const angle = (subIndex * Math.PI * 2) / biome.subBiomes.length - Math.PI / 2;
+  riftWorld.teleport([centerX + Math.cos(angle) * 17, 0, centerZ + Math.sin(angle) * 17]);
+  setView(`
+    <div class="world-hud">
+      <div class="world-title">
+        <p class="eyebrow">${biome.name}</p>
+        <h2>${name}</h2>
+        <p>${description}</p>
+      </div>
+    </div>
+  `);
+  const points = [
+    { key: "search", label: `Search for a rifter in ${name}`, kind: "creature", color: 0x70d9ff, position: [centerX + Math.cos(angle) * 17 - 8, 0, centerZ + Math.sin(angle) * 17] },
+    { key: "observe", label: `Observe ${name}`, kind: "portal", color: 0x78dea4, position: [centerX + Math.cos(angle) * 17 + 8, 0, centerZ + Math.sin(angle) * 17] },
+    { key: "return-biome", label: `Return to ${biome.name}`, kind: "portal", color: 0xb99cff, position: [centerX, 0, centerZ] },
+  ];
+  riftWorld.setInteractionPoints(points, (point) => {
+    if (point.key === "search") startWildSearch(biome, true);
+    else if (point.key === "return-biome") showFreeBiome(biome);
+    else state.battleLog = description;
+  });
+  riftWorld.configureMinimap(points.concat([{ key: "sub-current", label: name, position: [riftWorld.player.position.x, 0, riftWorld.player.position.z], color: 0xffffff }]), 125);
+  miniMapArea.textContent = name;
 }
 
 function elementHex(element) {
@@ -1229,7 +1345,8 @@ function showFreeRoamMenuLegacy() {
 }
 
 function showFreeBiome(biome) {
-  riftWorld.teleport([0, 0, 10]);
+  const [centerX, centerZ] = biomeCenters[freeBiomes.indexOf(biome)];
+  riftWorld.teleport([centerX, 0, centerZ + 8]);
   setView(`
     <div class="world-hud">
       <div class="world-title">
@@ -1240,15 +1357,15 @@ function showFreeBiome(biome) {
     </div>
   `);
   const points = [
-    { key: "search", label: "Find a wild rifter", kind: "creature", color: 0x70d9ff, position: [-10, 0, -3] },
-    { key: "track", label: `Track ${biome.creature}`, kind: "creature", color: 0xffd66b, position: [9, 0, -3] },
-    { key: "observe", label: "Observe the creature trails", kind: "portal", color: 0x78dea4, position: [0, 0, -13] },
-    { key: "team", label: "Check your rifter team", kind: "trainer", color: 0xb99cff, position: [-10, 0, 16] },
-    { key: "inventory", label: "Open your inventory", kind: "cards", color: 0xffd66b, position: [10, 0, 16] },
-    { key: "return", label: "Return to the world map", kind: "portal", color: 0x70d9ff, position: [0, 0, 24] },
+    { key: "search", label: "Find a wild rifter", kind: "creature", color: 0x70d9ff, position: [centerX - 10, 0, centerZ - 3] },
+    { key: "track", label: `Track ${biome.creature}`, kind: "creature", color: 0xffd66b, position: [centerX + 9, 0, centerZ - 3] },
+    { key: "observe", label: "Observe the creature trails", kind: "portal", color: 0x78dea4, position: [centerX, 0, centerZ - 13] },
+    { key: "team", label: "Check your rifter team", kind: "trainer", color: 0xb99cff, position: [centerX - 10, 0, centerZ + 16] },
+    { key: "inventory", label: "Open your inventory", kind: "cards", color: 0xffd66b, position: [centerX + 10, 0, centerZ + 16] },
+    { key: "return", label: "Return to the world map", kind: "portal", color: 0x70d9ff, position: [centerX, 0, centerZ + 24] },
   ];
   if (!state.defeatedVillains.includes(biome.name)) {
-    points.push({ key: "villain", label: "Challenge the biome guardian", kind: "trainer", color: 0xff6b78, position: [0, 0, 1] });
+    points.push({ key: "villain", label: "Challenge the biome guardian", kind: "trainer", color: 0xff6b78, position: [centerX, 0, centerZ + 1] });
   }
   riftWorld.setInteractionPoints(points, (point) => {
     if (point.key === "search") startWildSearch(biome);
@@ -1262,6 +1379,8 @@ function showFreeBiome(biome) {
       showFreeBiome(biome);
     }
   });
+  riftWorld.configureMinimap(points, 125);
+  miniMapArea.textContent = biome.name;
 }
 
 function startWildSearch(biome, tracked = false) {
@@ -2284,6 +2403,63 @@ interactionPrompt.addEventListener("click", () => {
     riftWorld.onInteraction(riftWorld.activeInteraction);
   }
 });
+
+function drawMiniMap(event) {
+  const { player, points, bounds, activeKey } = event.detail;
+  const width = miniMapCanvas.width;
+  const height = miniMapCanvas.height;
+  const scale = (Math.min(width, height) - 24) / (bounds * 2);
+  const mapX = (x) => width / 2 + x * scale;
+  const mapY = (z) => height / 2 + z * scale;
+  miniMapContext.clearRect(0, 0, width, height);
+  miniMapContext.fillStyle = "#0b1024";
+  miniMapContext.fillRect(0, 0, width, height);
+  miniMapContext.strokeStyle = "rgba(112,217,255,.12)";
+  miniMapContext.lineWidth = 1;
+  for (let line = 1; line < 6; line += 1) {
+    const position = (width / 6) * line;
+    miniMapContext.beginPath();
+    miniMapContext.moveTo(position, 0);
+    miniMapContext.lineTo(position, height);
+    miniMapContext.moveTo(0, position);
+    miniMapContext.lineTo(width, position);
+    miniMapContext.stroke();
+  }
+  points.forEach((point) => {
+    const x = mapX(point.position[0]);
+    const y = mapY(point.position[2]);
+    const color = `#${Number(point.color).toString(16).padStart(6, "0")}`;
+    miniMapContext.beginPath();
+    miniMapContext.arc(x, y, point.key === activeKey ? 6 : 3.5, 0, Math.PI * 2);
+    miniMapContext.fillStyle = color;
+    miniMapContext.fill();
+    if (point.key === activeKey) {
+      miniMapContext.strokeStyle = "#ffffff";
+      miniMapContext.lineWidth = 2;
+      miniMapContext.stroke();
+    }
+  });
+  miniMapContext.save();
+  miniMapContext.translate(mapX(player[0]), mapY(player[1]));
+  miniMapContext.rotate(event.detail.yaw);
+  miniMapContext.beginPath();
+  miniMapContext.moveTo(0, -9);
+  miniMapContext.lineTo(7, 7);
+  miniMapContext.lineTo(-7, 7);
+  miniMapContext.closePath();
+  miniMapContext.fillStyle = "#ffffff";
+  miniMapContext.fill();
+  miniMapContext.strokeStyle = "#70d9ff";
+  miniMapContext.lineWidth = 2;
+  miniMapContext.stroke();
+  miniMapContext.restore();
+}
+
+worldHost.addEventListener("mapchange", (event) => {
+  miniMap.hidden = !event.detail.enabled;
+  if (event.detail.enabled) drawMiniMap({ detail: { ...event.detail, activeKey: null, yaw: event.detail.yaw || 0 } });
+});
+worldHost.addEventListener("mapmove", drawMiniMap);
 
 riftWorld = new RiftWorld(worldHost);
 showIntro();

@@ -62,7 +62,6 @@
       <section id="screen" class="screen" aria-live="polite">
         <div class="world-3d" id="world-3d"></div>
         <div class="movement-hint" aria-label="Character movement controls">
-          <span>WASD / arrows to move • drag to turn • E to interact</span>
           <div class="touch-pad">
             <button type="button" data-move="w" aria-label="Move forward">▲</button>
             <button type="button" data-move="a" aria-label="Move left">◀</button>
@@ -74,6 +73,13 @@
           <kbd>E</kbd>
           <span></span>
         </button>
+        <div class="mini-map" id="mini-map" hidden>
+          <canvas id="mini-map-canvas" width="220" height="220" aria-label="Rift Kingdom mini map"></canvas>
+          <div class="mini-map-label">
+            <strong id="mini-map-area">Rift Kingdom</strong>
+            <span id="mini-map-legend">▲ You • ● Locations</span>
+          </div>
+        </div>
         <noscript>
           <div class="view center-view">
             <div class="intro-card">
