@@ -312,6 +312,91 @@ body::before {
   grid-row: 2;
 }
 
+.interaction-prompt {
+  position: absolute;
+  z-index: 9;
+  left: 50%;
+  bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(112, 217, 255, 0.6);
+  border-radius: 14px;
+  padding: 11px 16px;
+  color: var(--ink);
+  background: rgba(11, 13, 34, 0.9);
+  box-shadow: 0 0 30px rgba(112, 217, 255, 0.18);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+
+.interaction-prompt[hidden] {
+  display: none;
+}
+
+kbd {
+  display: inline-grid;
+  min-width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  color: #111329;
+  background: #f7f5ff;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.world-hud {
+  position: relative;
+  min-height: 710px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px;
+  pointer-events: none;
+}
+
+.world-title,
+.world-objectives {
+  width: min(480px, 100%);
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(11, 13, 34, 0.76);
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+.world-title h2 {
+  margin-bottom: 8px;
+}
+
+.world-title p,
+.world-objectives {
+  color: var(--muted);
+}
+
+.world-objectives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-self: flex-end;
+  width: auto;
+  max-width: 520px;
+}
+
+.world-objectives span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+}
+
 .view {
   position: relative;
   z-index: 2;
@@ -1531,6 +1616,25 @@ input:focus {
 }
 
 @media (max-width: 760px) {
+  .interaction-prompt {
+    bottom: 145px;
+    width: min(250px, calc(100% - 30px));
+    justify-content: center;
+    text-align: center;
+  }
+
+  .world-hud {
+    min-height: calc(100vh - 112px);
+  }
+
+  .world-title {
+    padding: 14px 16px;
+  }
+
+  .world-objectives {
+    display: none;
+  }
+
   .creator-layout {
     min-height: 700px;
     grid-template-columns: 1fr;

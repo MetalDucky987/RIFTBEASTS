@@ -58,6 +58,9 @@ export class RiftWorld {
     this.clock = new THREE.Clock();
     this.cameraYaw = 0;
     this.pointer = null;
+    this.interactionPoints = [];
+    this.activeInteraction = null;
+    this.onInteraction = () => {};
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.1, 180);
@@ -264,6 +267,10 @@ export class RiftWorld {
     window.addEventListener("keydown", (event) => {
       if (event.target.matches("input, textarea, select")) return;
       this.keys.add(event.key.toLowerCase());
+      if (event.key.toLowerCase() === "e" && this.activeInteraction) {
+        event.preventDefault();
+        this.onInteraction(this.activeInteraction);
+      }
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) event.preventDefault();
     });
     window.addEventListener("keyup", (event) => this.keys.delete(event.key.toLowerCase()));
@@ -328,6 +335,63 @@ export class RiftWorld {
     this.player.rotation.y = type === "starter" ? 0 : Math.PI;
     this.companion.position.set(2.2, 0, 8.2);
     this.host.dataset.scene = type;
+  }
+
+  setInteractionPoints(points, onInteraction) {
+    this.interactionPoints.forEach((point) => this.world.remove(point.group));
+    this.interactionPoints = points.map((point) => {
+      const group = new THREE.Group();
+      const color = point.color || 0x70d9ff;
+      const marker = addMesh(group, new THREE.TorusGeometry(0.72, 0.07, 8, 32), color, [0, 1.7, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+      marker.material.emissive = new THREE.Color(color);
+      marker.material.emissiveIntensity = 1.2;
+      const beacon = addMesh(group, new THREE.CylinderGeometry(0.45, 0.8, 0.28, 18), color, [0, 0.14, 0], [1, 1, 1]);
+      beacon.material.transparent = true;
+      beacon.material.opacity = 0.58;
+      beacon.material.emissive = new THREE.Color(color);
+      beacon.material.emissiveIntensity = 0.7;
+      this.buildInteractionLandmark(group, point.kind, color);
+      group.position.set(...point.position);
+      group.userData = { ...point };
+      this.world.add(group);
+      return { ...point, group, marker, beacon };
+    });
+    this.onInteraction = onInteraction;
+  }
+
+  buildInteractionLandmark(group, kind, color) {
+    if (kind === "trainer") {
+      addMesh(group, new THREE.CapsuleGeometry(0.42, 1.1, 5, 10), 0x59617b, [0, 1.1, 0], [1, 1, 0.72]);
+      addMesh(group, new THREE.SphereGeometry(0.38, 14, 10), 0xc99470, [0, 2.05, 0], [1, 1, 1]);
+      addMesh(group, new THREE.ConeGeometry(0.42, 0.28, 12), color, [0, 2.44, 0], [1, 1, 1]);
+    } else if (kind === "cards") {
+      const pack = addMesh(group, new THREE.BoxGeometry(1.05, 1.45, 0.16), 0x332a68, [0, 1.2, 0], [1, 1, 1], [-0.1, 0.2, -0.08]);
+      pack.material.emissive = new THREE.Color(color);
+      pack.material.emissiveIntensity = 0.28;
+      addMesh(group, new THREE.OctahedronGeometry(0.3, 0), color, [0, 1.2, 0.13], [1, 1.4, 0.35]);
+    } else if (kind === "tower") {
+      addMesh(group, new THREE.CylinderGeometry(0.75, 1.0, 2.3, 7), 0x464a63, [0, 1.15, 0], [1, 1, 1]);
+      addMesh(group, new THREE.ConeGeometry(0.9, 0.75, 7), color, [0, 2.68, 0], [1, 1, 1]);
+    } else if (kind === "portal") {
+      addMesh(group, new THREE.TorusGeometry(0.92, 0.14, 8, 30), color, [0, 1.3, 0], [1, 1, 1]);
+      const glow = addMesh(group, new THREE.CircleGeometry(0.78, 30), color, [0, 1.3, 0], [1, 1, 1]);
+      glow.material.transparent = true;
+      glow.material.opacity = 0.34;
+    } else {
+      addMesh(group, new THREE.OctahedronGeometry(0.7, 0), color, [0, 1.2, 0], [1, 1.65, 1]);
+      addMesh(group, new THREE.CylinderGeometry(0.08, 0.08, 1.6, 7), 0x665c50, [0, 0.8, 0], [1, 1, 1]);
+    }
+  }
+
+  clearInteractions() {
+    this.interactionPoints.forEach((point) => this.world.remove(point.group));
+    this.interactionPoints = [];
+    this.activeInteraction = null;
+  }
+
+  teleport(position) {
+    this.player.position.set(...position);
+    this.companion.position.set(position[0] + 2.2, position[1], position[2] + 1.2);
   }
 
   setBattle(playerPet, enemyPet) {
@@ -404,7 +468,7 @@ export class RiftWorld {
   animate() {
     if (this.disposed) return;
     requestAnimationFrame(() => this.animate());
-    const delta = Math.min(this.clock.getDelta(), 0.04);
+    const delta = Math.min(this.clock.getDelta(), 0.1);
     const elapsed = this.clock.elapsedTime;
     this.updatePlayer(delta);
     this.updateCamera(delta);
@@ -414,6 +478,25 @@ export class RiftWorld {
     this.opponents.children.forEach((opponent, index) => {
       opponent.position.y = Math.sin(elapsed * 2.2 + index) * 0.12;
     });
+    let nearest = null;
+    let nearestDistance = Infinity;
+    this.interactionPoints.forEach((point, index) => {
+      point.marker.rotation.z += delta * 0.65;
+      point.marker.position.y = 1.7 + Math.sin(elapsed * 2.5 + index) * 0.12;
+      point.beacon.scale.setScalar(1 + Math.sin(elapsed * 2.2 + index) * 0.08);
+      const distance = point.group.position.distanceTo(this.player.position);
+      if (distance < 7.5 && distance < nearestDistance) {
+        nearest = point;
+        nearestDistance = distance;
+      }
+    });
+    const previousKey = this.activeInteraction?.key;
+    this.activeInteraction = nearest;
+    if (previousKey !== nearest?.key) {
+      this.host.dispatchEvent(new CustomEvent("interactionchange", {
+        detail: nearest ? { label: nearest.label, key: nearest.key } : null,
+      }));
+    }
     this.renderer.render(this.scene, this.camera);
   }
 }

@@ -5,6 +5,7 @@ import { RiftWorld } from "./world3d.js";
 const screen = document.querySelector("#screen");
 const worldHost = document.querySelector("#world-3d");
 const movementHint = document.querySelector(".movement-hint");
+const interactionPrompt = document.querySelector("#interaction-prompt");
 let riftWorld = null;
 
 function escapeHtml(value) {
@@ -15,6 +16,49 @@ function escapeHtml(value) {
     '"': "&quot;",
     "'": "&#39;",
   })[character]);
+}
+
+function showWorldHub() {
+  setView(`
+    <div class="world-hud">
+      <div class="world-title">
+        <p class="eyebrow">The Rift Kingdom</p>
+        <h2>Explore and interact</h2>
+        <p>Walk to a glowing landmark, then press <kbd>E</kbd>.</p>
+      </div>
+      <div class="world-objectives">
+        <span>Champion Trial</span>
+        <span>Free Roam</span>
+        <span>Card Market</span>
+        <span>Rift Tower</span>
+      </div>
+    </div>
+  `);
+  riftWorld.setScene("mode");
+  riftWorld.teleport([0, 0, 8]);
+  riftWorld.setInteractionPoints([
+    { key: "story", label: "Begin the Champion Trial", kind: "trainer", color: 0x70d9ff, position: [-11, 0, -3] },
+    { key: "free", label: "Explore the wild biomes", kind: "portal", color: 0x78dea4, position: [11, 0, -3] },
+    { key: "cards", label: "Open the Rifter Card Market", kind: "cards", color: 0xffd66b, position: [-8, 0, 15] },
+    { key: "tower", label: "Enter the Rift Tower", kind: "tower", color: 0xb99cff, position: [8, 0, 15] },
+  ], handleWorldInteraction);
+}
+
+function handleWorldInteraction(point) {
+  state.mode = point.key;
+  if (point.key === "story") {
+    prepareCreatedTeam();
+    startBattle();
+  } else if (point.key === "free") {
+    prepareCreatedTeam();
+    showFreeRoam();
+  } else if (point.key === "cards") {
+    showCardOpener();
+  } else if (point.key === "tower") {
+    prepareCreatedTeam();
+    state.towerFloor = 1;
+    startTowerBattle();
+  }
 }
 
 const elementIcons = {
@@ -348,6 +392,8 @@ function getEmbeddedPortraitArt(pet) {
 }
 
 function setView(html) {
+  if (riftWorld) riftWorld.clearInteractions();
+  interactionPrompt.hidden = true;
   const stageType = inferSceneType(html);
   const battleView = html.includes("battle-layout") || html.includes("pokemon-battle");
   screen.innerHTML = `
@@ -356,7 +402,7 @@ function setView(html) {
       <div class="game-content">${html}</div>
     </div>
   `;
-  screen.prepend(worldHost, movementHint);
+  screen.prepend(worldHost, movementHint, interactionPrompt);
   if (riftWorld) riftWorld.setScene(stageType);
 }
 
@@ -741,7 +787,7 @@ function showCharacterCreator() {
   });
   document.querySelector("#finish-creator").addEventListener("click", () => {
     updateAvatar();
-    showModeMenu();
+    showWorldHub();
   });
 }
 
@@ -959,6 +1005,36 @@ function showStarterChoice() {
 const cardElements = ["Earth", "Shadow", "Fire", "Ice", "Dragon", "Nature", "Storm", "Cosmic"];
 
 function showCardOpener() {
+  riftWorld.setScene("cards");
+  riftWorld.teleport([0, 0, 9]);
+  setView(`
+    <div class="world-hud">
+      <div class="world-title">
+        <p class="eyebrow">Rifter Card Market</p>
+        <h2>Choose a pack in the world</h2>
+        <p>Walk to a display and press <kbd>E</kbd>.</p>
+      </div>
+    </div>
+  `);
+  riftWorld.setInteractionPoints([
+    ...cardElements.map((element, index) => ({
+      key: `pack:${element}`,
+      label: `Open a ${element} Rifter Pack`,
+      kind: "cards",
+      color: Number.parseInt(elementHex(element).slice(1), 16),
+      position: [-18 + (index % 4) * 12, 0, index < 4 ? -5 : 14],
+    })),
+    { key: "binder", label: "View your Rifter Binder", kind: "cards", color: 0xffd66b, position: [-10, 0, 3] },
+    { key: "leave", label: "Return to the Rift Kingdom", kind: "portal", color: 0x78dea4, position: [10, 0, 3] },
+  ], (point) => {
+    if (point.key.startsWith("pack:")) openCardPack(point.key.split(":")[1]);
+    else if (point.key === "binder") showBinder();
+    else showWorldHub();
+  });
+  riftWorld.setScene("cards");
+}
+
+function showCardOpenerMenuLegacy() {
   setView(`
     <div class="choice-card">
       <h2>CARD OPENER</h2>
@@ -1085,6 +1161,47 @@ const freeBiomes = [
 ];
 
 function showFreeRoam() {
+  riftWorld.setScene("roam");
+  riftWorld.teleport([0, 0, 8]);
+  setView(`
+    <div class="world-hud">
+      <div class="world-title">
+        <p class="eyebrow">Free Roam</p>
+        <h2>Choose a biome by exploring</h2>
+        <p>Approach a portal and press <kbd>E</kbd>.</p>
+      </div>
+    </div>
+  `);
+  riftWorld.setInteractionPoints(
+    freeBiomes.map((biome, index) => ({
+      key: String(index),
+      label: `Explore ${biome.name}`,
+      kind: index % 2 ? "creature" : "portal",
+      color: Number.parseInt(elementHex(biome.element).slice(1), 16),
+      position: [
+        -18 + (index % 4) * 12,
+        0,
+        index < 4 ? -6 : 15,
+      ],
+    })),
+    (point) => showFreeBiome(freeBiomes[Number(point.key)]),
+  );
+  riftWorld.setScene("roam");
+}
+
+function elementHex(element) {
+  return {
+    Earth: "#78dea4",
+    Ice: "#70d9ff",
+    Fire: "#ff876d",
+    Dragon: "#ff6b78",
+    Nature: "#78dea4",
+    Storm: "#fff08a",
+    Cosmic: "#b99cff",
+  }[element] || "#70d9ff";
+}
+
+function showFreeRoamMenuLegacy() {
   setView(`
     <div class="choice-card">
       <h2>FREE ROAM</h2>
@@ -1112,62 +1229,39 @@ function showFreeRoam() {
 }
 
 function showFreeBiome(biome) {
+  riftWorld.teleport([0, 0, 10]);
   setView(`
-    <div class="choice-card">
-      <p class="eyebrow">${biome.element} biome</p>
-      <h2>${biome.name}</h2>
-      <p class="subtitle">The wilderness is quiet, but fresh trails lead deeper into the biome.</p>
-      <div class="team-grid">
-        <button class="team-card" id="search-wild">
-          <span class="element">Search</span>
-          <h3>Find a wild rifter</h3>
-          <p class="subtitle">Battle and capture ${biome.creature} or another local creature.</p>
-        </button>
-        <button class="team-card" id="track-wild">
-          <span class="element">Track</span>
-          <h3>Track a creature</h3>
-          <p class="subtitle">Follow the exact trail of ${biome.creature}.</p>
-        </button>
-        <button class="team-card" id="observe-bio">
-          <span class="element">Observe</span>
-          <h3>Observe surroundings</h3>
-          <p class="subtitle">Study the biome and inspect nearby creature trails.</p>
-        </button>
-        ${state.defeatedVillains.includes(biome.name)
-          ? ""
-          : `<button class="team-card" id="challenge-villain">
-              <span class="element">Villain</span>
-              <h3>Challenge the biome guardian</h3>
-              <p class="subtitle">Defeat the guardian and protect this biome.</p>
-            </button>`}
-      </div>
-      <div class="actions">
-        <button class="button" id="free-team">VIEW RIFTERS</button>
-        <button class="button" id="free-inventory">VIEW INVENTORY</button>
-        <button class="button" id="return-map">RETURN TO WORLD MAP</button>
+    <div class="world-hud">
+      <div class="world-title">
+        <p class="eyebrow">${biome.element} biome</p>
+        <h2>${biome.name}</h2>
+        <p>Approach tracks, a wild rifter, the guardian, or the return portal.</p>
       </div>
     </div>
   `);
-  document.querySelector("#search-wild").addEventListener("click", () => startWildSearch(biome));
-  document.querySelector("#track-wild").addEventListener("click", () => startWildSearch(biome, true));
-  document.querySelector("#observe-bio").addEventListener("click", () => {
-    setView(`
-      <div class="choice-card">
-        <p class="eyebrow">${biome.name}</p>
-        <h2>OBSERVATION</h2>
-        <p class="subtitle">You study the trails carefully. Signs suggest a ${biome.element.toLowerCase()}-type creature may be nearby.</p>
-        <div class="actions">
-          <button class="button primary" id="observation-back">BACK</button>
-        </div>
-      </div>
-    `);
-    document.querySelector("#observation-back").addEventListener("click", () => showFreeBiome(biome));
+  const points = [
+    { key: "search", label: "Find a wild rifter", kind: "creature", color: 0x70d9ff, position: [-10, 0, -3] },
+    { key: "track", label: `Track ${biome.creature}`, kind: "creature", color: 0xffd66b, position: [9, 0, -3] },
+    { key: "observe", label: "Observe the creature trails", kind: "portal", color: 0x78dea4, position: [0, 0, -13] },
+    { key: "team", label: "Check your rifter team", kind: "trainer", color: 0xb99cff, position: [-10, 0, 16] },
+    { key: "inventory", label: "Open your inventory", kind: "cards", color: 0xffd66b, position: [10, 0, 16] },
+    { key: "return", label: "Return to the world map", kind: "portal", color: 0x70d9ff, position: [0, 0, 24] },
+  ];
+  if (!state.defeatedVillains.includes(biome.name)) {
+    points.push({ key: "villain", label: "Challenge the biome guardian", kind: "trainer", color: 0xff6b78, position: [0, 0, 1] });
+  }
+  riftWorld.setInteractionPoints(points, (point) => {
+    if (point.key === "search") startWildSearch(biome);
+    else if (point.key === "track") startWildSearch(biome, true);
+    else if (point.key === "villain") startBiomeVillain(biome);
+    else if (point.key === "team") showTeam();
+    else if (point.key === "inventory") showInventory();
+    else if (point.key === "return") showFreeRoam();
+    else {
+      state.battleLog = `You study the trails. A ${biome.element.toLowerCase()}-type creature is nearby.`;
+      showFreeBiome(biome);
+    }
   });
-  const villainButton = document.querySelector("#challenge-villain");
-  if (villainButton) villainButton.addEventListener("click", () => startBiomeVillain(biome));
-  document.querySelector("#free-team").addEventListener("click", showTeam);
-  document.querySelector("#free-inventory").addEventListener("click", showInventory);
-  document.querySelector("#return-map").addEventListener("click", showFreeRoam);
 }
 
 function startWildSearch(biome, tracked = false) {
@@ -1374,18 +1468,20 @@ function startBattle() {
 
 function showBattleIntro(trainer) {
   setView(`
-    <div class="center-view">
-      <div class="choice-card">
+    <div class="world-hud">
+      <div class="world-title">
         <p class="eyebrow">${trainer.title}</p>
         <h2>${trainer.name}</h2>
         <p class="subtitle">${trainer.intro}</p>
-        <div class="actions">
-          <button class="button primary" id="begin-battle">BEGIN BATTLE</button>
-        </div>
+        <p>Approach the trainer and press <kbd>E</kbd> to begin.</p>
       </div>
     </div>
   `);
-  document.querySelector("#begin-battle").addEventListener("click", renderBattle);
+  riftWorld.setScene("battle");
+  riftWorld.teleport([0, 0, 6]);
+  riftWorld.setInteractionPoints([
+    { key: "begin-battle", label: `Battle ${trainer.name}`, kind: "trainer", color: 0xff876d, position: [0, 0, 0] },
+  ], renderBattle);
 }
 
 function getBattleArenaElement(trainer, enemy) {
@@ -2175,6 +2271,19 @@ function showCredits() {
     showModeMenu();
   });
 }
+
+worldHost.addEventListener("interactionchange", (event) => {
+  const interaction = event.detail;
+  interactionPrompt.hidden = !interaction;
+  if (interaction) {
+    interactionPrompt.querySelector("span").textContent = interaction.label;
+  }
+});
+interactionPrompt.addEventListener("click", () => {
+  if (riftWorld?.activeInteraction) {
+    riftWorld.onInteraction(riftWorld.activeInteraction);
+  }
+});
 
 riftWorld = new RiftWorld(worldHost);
 showIntro();

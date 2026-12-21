@@ -62,7 +62,7 @@
       <section id="screen" class="screen" aria-live="polite">
         <div class="world-3d" id="world-3d"></div>
         <div class="movement-hint" aria-label="Character movement controls">
-          <span>WASD / arrows to move • drag to turn</span>
+          <span>WASD / arrows to move • drag to turn • E to interact</span>
           <div class="touch-pad">
             <button type="button" data-move="w" aria-label="Move forward">▲</button>
             <button type="button" data-move="a" aria-label="Move left">◀</button>
@@ -70,6 +70,10 @@
             <button type="button" data-move="d" aria-label="Move right">▶</button>
           </div>
         </div>
+        <button class="interaction-prompt" id="interaction-prompt" type="button" hidden>
+          <kbd>E</kbd>
+          <span></span>
+        </button>
         <noscript>
           <div class="view center-view">
             <div class="intro-card">
