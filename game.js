@@ -1,6 +1,11 @@
 "use strict";
 
+import { RiftWorld } from "./world3d.js";
+
 const screen = document.querySelector("#screen");
+const worldHost = document.querySelector("#world-3d");
+const movementHint = document.querySelector(".movement-hint");
+let riftWorld = null;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -117,6 +122,14 @@ const state = {
   attackFx: null,
   switchFx: null,
   playerMoveReduction: 0,
+  avatar: {
+    name: "Hero",
+    skin: "#c78f66",
+    hairStyle: "Short",
+    hair: "#38271f",
+    outfit: "#5d74d8",
+    starter: "Earth",
+  },
 };
 
 function clonePet(pet) {
@@ -343,6 +356,8 @@ function setView(html) {
       <div class="game-content">${html}</div>
     </div>
   `;
+  screen.prepend(worldHost, movementHint);
+  if (riftWorld) riftWorld.setScene(stageType);
 }
 
 function inferSceneType(html) {
@@ -610,12 +625,124 @@ function showIntroTitle() {
         <h2>RIFTBEASTS</h2>
         <p class="subtitle">Choose a hero, bond with a rifter, and climb toward the Frostfire Peak.</p>
         <div class="actions">
-          <button class="button primary" id="start">PRESS ONWARD TO BEGIN</button>
+          <button class="button primary" id="start">DESIGN YOUR HERO</button>
         </div>
       </div>
     </div>
   `);
-  document.querySelector("#start").addEventListener("click", showModeMenu);
+  document.querySelector("#start").addEventListener("click", showCharacterCreator);
+}
+
+function showCharacterCreator() {
+  const skinColors = [
+    ["#f0c7a2", "Light"],
+    ["#d69b75", "Warm"],
+    ["#aa6c49", "Tan"],
+    ["#7a4934", "Deep"],
+    ["#523126", "Rich"],
+  ];
+  const hairColors = [
+    ["#211814", "Black"],
+    ["#5b3827", "Brown"],
+    ["#c08a45", "Blond"],
+    ["#8a3f38", "Auburn"],
+    ["#8d76c9", "Cosmic"],
+  ];
+  const outfitColors = [
+    ["#5d74d8", "Rift blue"],
+    ["#b95f56", "Ember red"],
+    ["#4b8a72", "Wild green"],
+    ["#8b5da5", "Shadow violet"],
+    ["#c58a38", "Sun gold"],
+  ];
+  setView(`
+    <div class="creator-layout">
+      <div class="creator-panel">
+        <p class="eyebrow">Rifter profile</p>
+        <h2>CREATE YOUR HERO</h2>
+        <p class="subtitle">This 3D hero will follow you through every mode and battle.</p>
+        <div class="field compact-field">
+          <label for="avatar-name">Hero name</label>
+          <input id="avatar-name" maxlength="24" value="${escapeHtml(state.avatar.name)}" autocomplete="off" />
+        </div>
+        <div class="creator-row">
+          <label for="hair-style">Hair style</label>
+          <select id="hair-style">
+            ${["Short", "Long", "Spiked", "Bun"].map((style) => `<option${state.avatar.hairStyle === style ? " selected" : ""}>${style}</option>`).join("")}
+          </select>
+        </div>
+        <fieldset class="swatch-field">
+          <legend>Skin tone</legend>
+          <div class="swatches">
+            ${skinColors.map(([color, label]) => `<button class="swatch skin-swatch" data-skin="${color}" aria-label="${label}" style="--swatch:${color}"${state.avatar.skin === color ? ' aria-pressed="true"' : ""}></button>`).join("")}
+          </div>
+        </fieldset>
+        <fieldset class="swatch-field">
+          <legend>Hair colour</legend>
+          <div class="swatches">
+            ${hairColors.map(([color, label]) => `<button class="swatch hair-swatch" data-hair="${color}" aria-label="${label}" style="--swatch:${color}"${state.avatar.hair === color ? ' aria-pressed="true"' : ""}></button>`).join("")}
+          </div>
+        </fieldset>
+        <fieldset class="swatch-field">
+          <legend>Outfit colour</legend>
+          <div class="swatches">
+            ${outfitColors.map(([color, label]) => `<button class="swatch outfit-swatch" data-outfit="${color}" aria-label="${label}" style="--swatch:${color}"${state.avatar.outfit === color ? ' aria-pressed="true"' : ""}></button>`).join("")}
+          </div>
+        </fieldset>
+        <fieldset class="swatch-field">
+          <legend>Starter rifter</legend>
+          <div class="starter-picker">
+            ${starters.map((pet) => `<button class="mini-starter" data-avatar-starter="${pet.element}"${state.avatar.starter === pet.element ? ' aria-pressed="true"' : ""}><strong>${pet.name}</strong><span>${pet.element}</span></button>`).join("")}
+          </div>
+        </fieldset>
+        <div class="actions creator-actions">
+          <button class="button primary" id="finish-creator">ENTER THE RIFT</button>
+        </div>
+      </div>
+      <div class="creator-preview-card">
+        <p class="eyebrow">3D preview</p>
+        <h3 id="creator-preview-name">${escapeHtml(state.avatar.name)}</h3>
+        <p>Move and drag to inspect your hero.</p>
+      </div>
+    </div>
+  `);
+  if (riftWorld) riftWorld.setScene("starter");
+
+  const updateAvatar = () => {
+    state.avatar.name = document.querySelector("#avatar-name").value.trim() || "Hero";
+    state.avatar.hairStyle = document.querySelector("#hair-style").value;
+    state.playerName = escapeHtml(state.avatar.name);
+    document.querySelector("#creator-preview-name").textContent = state.avatar.name;
+    if (riftWorld) riftWorld.updateAvatar(state.avatar);
+  };
+  document.querySelector("#avatar-name").addEventListener("input", updateAvatar);
+  document.querySelector("#hair-style").addEventListener("change", updateAvatar);
+  [
+    ["skin-swatch", "skin"],
+    ["hair-swatch", "hair"],
+    ["outfit-swatch", "outfit"],
+  ].forEach(([className, property]) => {
+    document.querySelectorAll(`.${className}`).forEach((button) => {
+      button.addEventListener("click", () => {
+        state.avatar[property] = button.dataset[property];
+        document.querySelectorAll(`.${className}`).forEach((candidate) => candidate.removeAttribute("aria-pressed"));
+        button.setAttribute("aria-pressed", "true");
+        updateAvatar();
+      });
+    });
+  });
+  document.querySelectorAll("[data-avatar-starter]").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.avatar.starter = button.dataset.avatarStarter;
+      document.querySelectorAll("[data-avatar-starter]").forEach((candidate) => candidate.removeAttribute("aria-pressed"));
+      button.setAttribute("aria-pressed", "true");
+      updateAvatar();
+    });
+  });
+  document.querySelector("#finish-creator").addEventListener("click", () => {
+    updateAvatar();
+    showModeMenu();
+  });
 }
 
 function showModeMenu() {
@@ -656,11 +783,30 @@ function showModeMenu() {
       state.mode = button.dataset.mode;
       if (state.mode === "cards") {
         showCardOpener();
+      } else if (state.mode === "story") {
+        prepareCreatedTeam();
+        startBattle();
+      } else if (state.mode === "free") {
+        prepareCreatedTeam();
+        showFreeRoam();
       } else {
-        showHeroName();
+        prepareCreatedTeam();
+        state.towerFloor = 1;
+        startTowerBattle();
       }
     });
   });
+}
+
+function prepareCreatedTeam() {
+  const starter = starters.find((pet) => pet.element === state.avatar.starter) || starters[0];
+  state.team = [clonePet(starter)];
+  state.activeIndex = 0;
+  state.playerName = escapeHtml(state.avatar.name);
+  state.team.forEach((pet) => {
+    pet.attackUsed = false;
+  });
+  if (riftWorld) riftWorld.updateAvatar(state.avatar);
 }
 
 function showHeroName() {
@@ -1417,6 +1563,7 @@ function renderBattle() {
       </div>
     </div>
   `);
+  if (riftWorld) riftWorld.setBattle(pet, enemy);
 
   document.querySelector("#element-attack").addEventListener("click", showElementChoice);
   const abilityButton = document.querySelector("#rifter-ability");
@@ -2029,4 +2176,5 @@ function showCredits() {
   });
 }
 
+riftWorld = new RiftWorld(worldHost);
 showIntro();

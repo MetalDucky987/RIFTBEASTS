@@ -1,8 +1,9 @@
 # RIFTBEASTS
 
-RIFTBEASTS is a free creature-battling adventure that runs directly in a web
-browser. Choose a starter rifter, battle through the story campaign, explore
-wild biomes, capture creatures, open card packs, and climb the Tower Challenge.
+RIFTBEASTS is a free 3D creature-battling adventure that runs directly in a web
+browser. Design your own hero, choose a starter rifter, explore in third person,
+battle through the story campaign, capture creatures, open card packs, and
+climb the Tower Challenge.
 
 ## Play
 
@@ -20,9 +21,15 @@ Then open http://127.0.0.1:8000/.
 
 ## Game modes
 
+- Procedural 3D worlds and creatures rendered with WebGL
+- Custom 3D hero with skin, hair style, hair colour, outfit colour, and name
+- Third-person avatar movement with WASD, arrow keys, or touch controls
 - Story campaign with seven trainers and hidden-rift trials
 - Free Roam with elemental biomes, captures, and guardians
 - Card Opener with randomized packs and a collection binder
 - Tower Challenge with increasing floor difficulty
+
+The 3D renderer uses Three.js, distributed under the MIT license in
+[THREE-LICENSE.txt](./THREE-LICENSE.txt).
 
 Created by Bertie Studios.

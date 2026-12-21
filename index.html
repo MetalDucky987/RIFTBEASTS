@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#111329" />
     <meta
       name="description"
-      content="Play RIFTBEASTS free in your browser. Choose a starter, battle trainers, capture wild creatures, collect cards, and climb the endless tower."
+      content="Play RIFTBEASTS, a free 3D browser adventure. Design your hero, explore in third person, battle trainers, capture creatures, collect cards, and climb the tower."
     />
     <meta name="robots" content="index, follow" />
     <meta name="application-name" content="RIFTBEASTS" />
@@ -14,7 +14,7 @@
     <meta property="og:title" content="Play RIFTBEASTS - Free Browser Game" />
     <meta
       property="og:description"
-      content="Bond with elemental rifters and play story, free-roam, card, and tower modes directly in your browser."
+      content="Design a custom 3D hero, explore the Rift Kingdom in third person, and play story, free-roam, card, and tower modes."
     />
     <meta property="og:url" content="https://metalducky987.github.io/RIFTBEASTS/" />
     <meta property="og:image" content="https://metalducky987.github.io/RIFTBEASTS/icon.svg" />
@@ -36,7 +36,7 @@
         "@type": "VideoGame",
         "name": "RIFTBEASTS",
         "url": "https://metalducky987.github.io/RIFTBEASTS/",
-        "description": "A free browser creature-battling adventure with story, free-roam, card collection, and tower modes.",
+        "description": "A free 3D browser creature-battling adventure with character creation, third-person exploration, story, card collection, and tower modes.",
         "genre": ["Adventure", "Creature battling", "Strategy"],
         "gamePlatform": "Web browser",
         "applicationCategory": "Game",
@@ -60,6 +60,16 @@
       </header>
 
       <section id="screen" class="screen" aria-live="polite">
+        <div class="world-3d" id="world-3d"></div>
+        <div class="movement-hint" aria-label="Character movement controls">
+          <span>WASD / arrows to move • drag to turn</span>
+          <div class="touch-pad">
+            <button type="button" data-move="w" aria-label="Move forward">▲</button>
+            <button type="button" data-move="a" aria-label="Move left">◀</button>
+            <button type="button" data-move="s" aria-label="Move back">▼</button>
+            <button type="button" data-move="d" aria-label="Move right">▶</button>
+          </div>
+        </div>
         <noscript>
           <div class="view center-view">
             <div class="intro-card">
@@ -73,6 +83,6 @@
       </section>
     </main>
 
-    <script src="game.js"></script>
+    <script type="module" src="game.js"></script>
   </body>
 </html>

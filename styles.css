@@ -12,6 +12,148 @@
   --line: rgba(185, 156, 255, 0.22);
 }
 
+.game-view .game-content {
+  pointer-events: none;
+}
+
+.game-content button,
+.game-content input,
+.game-content select,
+.game-content .choice-card,
+.game-content .intro-card,
+.game-content .credits-card,
+.game-content .loss-card,
+.game-content .battle-layout {
+  pointer-events: auto;
+}
+
+.creator-layout {
+  width: 100%;
+  min-height: 710px;
+  display: grid;
+  grid-template-columns: minmax(340px, 500px) 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.creator-panel,
+.creator-preview-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(15, 17, 38, 0.86);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(10px);
+}
+
+.creator-panel {
+  padding: 24px;
+}
+
+.creator-preview-card {
+  align-self: end;
+  justify-self: end;
+  max-width: 270px;
+  margin-bottom: 28px;
+  padding: 18px 22px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.creator-preview-card h3 {
+  margin: 4px 0;
+  color: var(--cyan);
+}
+
+.compact-field {
+  margin: 16px 0;
+}
+
+.creator-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.creator-row label,
+.swatch-field legend {
+  color: var(--muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 12px;
+  color: var(--ink);
+  background: #0d0e22;
+  font: inherit;
+}
+
+.swatch-field {
+  margin: 14px 0;
+  padding: 0;
+  border: 0;
+}
+
+.swatches,
+.starter-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.swatch {
+  width: 34px;
+  height: 34px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch);
+  cursor: pointer;
+}
+
+.swatch[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--cyan);
+}
+
+.starter-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mini-starter {
+  display: grid;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: rgba(8, 9, 24, 0.58);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mini-starter span {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.mini-starter[aria-pressed="true"] {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 18px rgba(112, 217, 255, 0.12);
+}
+
+.creator-actions {
+  justify-content: flex-end;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -84,6 +226,8 @@ body::before {
 }
 
 .screen {
+  position: relative;
+  isolation: isolate;
   min-height: 720px;
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -92,16 +236,95 @@ body::before {
   overflow: hidden;
 }
 
+.world-3d {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.world-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+
+.world-canvas:active {
+  cursor: grabbing;
+}
+
+.movement-hint {
+  position: absolute;
+  z-index: 8;
+  right: 14px;
+  bottom: 14px;
+  max-width: 250px;
+  padding: 9px 11px;
+  border: 1px solid rgba(112, 217, 255, 0.28);
+  border-radius: 12px;
+  color: var(--muted);
+  background: rgba(8, 9, 24, 0.78);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.touch-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(2, 38px);
+  justify-content: center;
+  gap: 4px;
+  margin-top: 7px;
+}
+
+.touch-pad button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--panel-light);
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.touch-pad button:first-child {
+  grid-column: 2;
+}
+
+.touch-pad button:nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.touch-pad button:nth-child(3) {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.touch-pad button:nth-child(4) {
+  grid-column: 3;
+  grid-row: 2;
+}
+
 .view {
+  position: relative;
+  z-index: 2;
   min-height: 720px;
   padding: clamp(24px, 5vw, 48px);
   animation: arrive 280ms ease-out;
 }
 
 .game-view {
+  background: linear-gradient(to bottom, rgba(8, 9, 24, 0.1), rgba(8, 9, 24, 0.5));
+  grid-template-rows: 1fr;
   display: grid;
   grid-template-columns: 1fr;
-  grid-template-rows: clamp(320px, 48vh, 480px) minmax(260px, 1fr);
   gap: 12px;
   min-height: 820px;
   padding: 18px;
@@ -140,6 +363,7 @@ body::before {
 }
 
 .scene-art {
+  display: none;
   position: relative;
   min-height: clamp(320px, 48vh, 480px);
   border: 3px solid rgba(185, 156, 255, 0.42);
@@ -176,6 +400,29 @@ body::before {
   min-height: 260px;
   display: flex;
   flex-direction: column;
+}
+
+.game-content > .creator-layout,
+.game-content > .choice-card,
+.game-content > .center-view {
+  min-height: 100%;
+}
+
+.battle-layout .pokemon-battle {
+  background: linear-gradient(to bottom, rgba(11, 13, 30, 0.08), rgba(11, 13, 30, 0.28));
+  box-shadow: none;
+}
+
+.battle-layout .arena-scenery,
+.battle-layout .trainer-stage,
+.battle-layout .pokemon-sprite,
+.battle-layout .pokemon-shadow,
+.battle-layout .battle-field::before {
+  display: none;
+}
+
+.battle-layout .sprite-health {
+  background: rgba(247, 245, 223, 0.94);
 }
 
 .game-content > .center-view,
@@ -1284,6 +1531,33 @@ input:focus {
 }
 
 @media (max-width: 760px) {
+  .creator-layout {
+    min-height: 700px;
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .creator-panel {
+    padding: 18px;
+  }
+
+  .creator-preview-card {
+    display: none;
+  }
+
+  .movement-hint {
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .movement-hint > span {
+    display: none;
+  }
+
+  .world-3d {
+    min-height: calc(100vh - 92px);
+  }
+
   .pokemon-battle,
   .battle-field {
     min-height: 300px;
