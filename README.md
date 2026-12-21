@@ -22,6 +22,7 @@ Then open http://127.0.0.1:8000/.
 ## Game modes
 
 - Procedural 3D worlds and creatures rendered with WebGL
+- Original bright cel-shaded art direction with banded lighting, dark silhouettes, painterly regions, and expressive proportions
 - Custom 3D hero with skin, hair style, hair colour, outfit colour, and name
 - Detailed clothing, facial features, layered creature anatomy, elemental wings, crystals, flames, and fur-like accents
 - Third-person avatar movement with keyboard controls

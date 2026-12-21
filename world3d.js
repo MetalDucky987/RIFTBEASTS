@@ -1,15 +1,15 @@
 import * as THREE from "./three.module.min.js";
 
 const SKY_COLORS = {
-  intro: 0x111329,
-  mode: 0x152044,
-  starter: 0x182c43,
-  roam: 0x315c52,
-  cards: 0x211a43,
-  tower: 0x161932,
-  battle: 0x24334f,
-  loss: 0x241522,
-  credits: 0x111329,
+  intro: 0x253b77,
+  mode: 0x7ebce4,
+  starter: 0x85c9df,
+  roam: 0x8dd3ec,
+  cards: 0x625a9e,
+  tower: 0x52668e,
+  battle: 0x83b8dc,
+  loss: 0x4a365a,
+  credits: 0x253b77,
 };
 
 const GROUND_COLORS = {
@@ -24,8 +24,18 @@ const GROUND_COLORS = {
   credits: 0x14162d,
 };
 
+const toonGradient = new THREE.DataTexture(
+  new Uint8Array([45, 95, 165, 225, 255]),
+  5,
+  1,
+  THREE.RedFormat,
+);
+toonGradient.needsUpdate = true;
+toonGradient.magFilter = THREE.NearestFilter;
+toonGradient.minFilter = THREE.NearestFilter;
+
 function material(color, roughness = 0.72) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.08 });
+  return new THREE.MeshToonMaterial({ color, gradientMap: toonGradient });
 }
 
 function terrainHeight(x, z) {
@@ -56,6 +66,23 @@ function addMesh(group, geometry, color, position, scale, rotation = [0, 0, 0]) 
   mesh.receiveShadow = true;
   group.add(mesh);
   return mesh;
+}
+
+function addOutline(root, thickness = 1.035) {
+  const outlines = new THREE.Group();
+  root.children.forEach((child) => {
+    if (!child.isMesh || child.material?.transparent) return;
+    const outline = new THREE.Mesh(
+      child.geometry,
+      new THREE.MeshBasicMaterial({ color: 0x171b2d, side: THREE.BackSide }),
+    );
+    outline.position.copy(child.position);
+    outline.rotation.copy(child.rotation);
+    outline.scale.copy(child.scale).multiplyScalar(thickness);
+    outlines.add(outline);
+  });
+  root.add(outlines);
+  root.userData.outlineGroup = outlines;
 }
 
 export class RiftWorld {
@@ -92,15 +119,14 @@ export class RiftWorld {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.domElement.className = "world-canvas";
     this.renderer.domElement.setAttribute("aria-label", "RIFTBEASTS 3D world");
     host.append(this.renderer.domElement);
 
-    this.scene.fog = new THREE.Fog(SKY_COLORS.intro, 28, 95);
-    this.scene.add(new THREE.HemisphereLight(0xf0fbff, 0x4b4b45, 2.7));
-    this.sun = new THREE.DirectionalLight(0xfff3dc, 4.1);
+    this.scene.fog = new THREE.Fog(SKY_COLORS.intro, 55, 175);
+    this.scene.add(new THREE.HemisphereLight(0xcceeff, 0x677f78, 2.9));
+    this.sun = new THREE.DirectionalLight(0xfff8dc, 3.5);
     this.sun.position.set(-18, 28, 14);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(1024, 1024);
@@ -135,8 +161,8 @@ export class RiftWorld {
     const position = this.groundGeometry.attributes.position;
     const colors = [];
     const regionPalette = [
-      [0x315c42, -72, -72], [0x527e91, 0, -92], [0x74423b, 72, -72], [0x5a3c39, 92, 0],
-      [0x73919a, 72, 72], [0x687a42, 0, 92], [0x394f79, -72, 72], [0x3b315d, -92, 0],
+      [0x4e9c62, -72, -72], [0x9ad8ee, 0, -92], [0xb85d50, 72, -72], [0xb44e40, 92, 0],
+      [0xa9dce8, 72, 72], [0x9ac75d, 0, 92], [0x6687d8, -72, 72], [0x6c4f9f, -92, 0],
     ];
     for (let index = 0; index < position.count; index += 1) {
       const x = position.getX(index);
@@ -160,10 +186,9 @@ export class RiftWorld {
     }
     this.groundGeometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     this.groundGeometry.computeVertexNormals();
-    this.groundMaterial = new THREE.MeshStandardMaterial({
+    this.groundMaterial = new THREE.MeshToonMaterial({
       vertexColors: true,
-      roughness: 0.96,
-      metalness: 0.02,
+      gradientMap: toonGradient,
     });
     this.ground = new THREE.Mesh(this.groundGeometry, this.groundMaterial);
     this.ground.receiveShadow = true;
@@ -197,9 +222,9 @@ export class RiftWorld {
       const scale = 0.55 + random() * 1.2;
       const tree = new THREE.Group();
       addMesh(tree, new THREE.CylinderGeometry(0.22, 0.42, 2.8, 9), 0x4f3d31, [0, 1.4, 0], [scale, scale, scale]);
-      addMesh(tree, new THREE.SphereGeometry(1.3, 10, 8), 0x245b45, [-0.35, 3.15, 0], [scale, scale * 1.2, scale]);
-      addMesh(tree, new THREE.SphereGeometry(1.15, 10, 8), 0x39705a, [0.55, 3.45, 0.25], [scale, scale * 1.05, scale]);
-      addMesh(tree, new THREE.SphereGeometry(0.95, 10, 8), 0x4a7b5f, [0, 4.2, -0.1], [scale, scale, scale]);
+      addMesh(tree, new THREE.SphereGeometry(1.3, 10, 8), 0x4aa85d, [-0.35, 3.15, 0], [scale, scale * 1.2, scale]);
+      addMesh(tree, new THREE.SphereGeometry(1.15, 10, 8), 0x68bf68, [0.55, 3.45, 0.25], [scale, scale * 1.05, scale]);
+      addMesh(tree, new THREE.SphereGeometry(0.95, 10, 8), 0x86d37a, [0, 4.2, -0.1], [scale, scale, scale]);
       tree.position.set(x, y, z);
       tree.rotation.y = random() * Math.PI * 2;
       this.decor.add(tree);
@@ -237,7 +262,7 @@ export class RiftWorld {
 
     const grassGeometry = new THREE.ConeGeometry(0.075, 0.72, 3);
     grassGeometry.translate(0, 0.36, 0);
-    const grassMaterial = new THREE.MeshStandardMaterial({ color: 0x57754a, roughness: 1 });
+    const grassMaterial = material(0x70b45d);
     const grass = new THREE.InstancedMesh(grassGeometry, grassMaterial, 900);
     const grassTransform = new THREE.Object3D();
     for (let index = 0; index < 900; index += 1) {
@@ -254,12 +279,12 @@ export class RiftWorld {
     grass.receiveShadow = true;
     this.decor.add(grass);
 
-    const cloudMaterial = new THREE.MeshStandardMaterial({
+    const cloudMaterial = new THREE.MeshToonMaterial({
       color: 0xf0f4f3,
-      roughness: 1,
       transparent: true,
       opacity: 0.42,
       depthWrite: false,
+      gradientMap: toonGradient,
     });
     this.clouds = new THREE.Group();
     for (let cloudIndex = 0; cloudIndex < 12; cloudIndex += 1) {
@@ -282,14 +307,14 @@ export class RiftWorld {
     const skin = new THREE.Color(this.avatar.skin);
     const outfit = new THREE.Color(this.avatar.outfit);
     this.playerMaterials = {
-      skin: new THREE.MeshStandardMaterial({ color: skin, roughness: 0.62, metalness: 0 }),
+      skin: material(skin),
       outfit: material(outfit),
-      hair: new THREE.MeshStandardMaterial({ color: this.avatar.hair, roughness: 0.86 }),
+      hair: material(this.avatar.hair),
       dark: material(0x24273d),
-      shoe: new THREE.MeshStandardMaterial({ color: 0x171a23, roughness: 0.9 }),
-      eye: new THREE.MeshStandardMaterial({ color: 0x241c1c, roughness: 0.35 }),
-      eyeWhite: new THREE.MeshStandardMaterial({ color: 0xf2eee8, roughness: 0.3 }),
-      leather: new THREE.MeshStandardMaterial({ color: 0x3b2a24, roughness: 0.8 }),
+      shoe: material(0x171a23),
+      eye: material(0x241c1c),
+      eyeWhite: material(0xfaf7ef),
+      leather: material(0x3b2a24),
     };
 
     const legs = new THREE.Group();
@@ -322,6 +347,9 @@ export class RiftWorld {
     });
     addMesh(player, new THREE.CapsuleGeometry(0.035, 0.12, 6, 10), 0xb4785f, [0, 3.61, 0.39], [0.65, 1, 0.5], [Math.PI / 2, 0, 0]);
     addMesh(player, new THREE.TorusGeometry(0.11, 0.014, 6, 16, Math.PI), 0x6f423f, [0, 3.47, 0.36], [1, 0.55, 1], [0, 0, Math.PI]);
+    addMesh(player, new THREE.SphereGeometry(0.15, 18, 12), 0xf4a8a8, [-0.25, 3.56, 0.32], [1.3, 0.48, 0.3]);
+    addMesh(player, new THREE.SphereGeometry(0.15, 18, 12), 0xf4a8a8, [0.25, 3.56, 0.32], [1.3, 0.48, 0.3]);
+    addOutline(player, 1.045);
     player.scale.setScalar(0.9);
     return player;
   }
@@ -365,14 +393,15 @@ export class RiftWorld {
     };
     const [base, accent, dark] = colors[element] || colors.Earth;
     const companion = new THREE.Group();
-    const hide = new THREE.MeshStandardMaterial({ color: base, roughness: element === "Ice" ? 0.45 : 0.8, metalness: element === "Ice" ? 0.08 : 0 });
+    const hide = material(base);
     addMesh(companion, new THREE.CapsuleGeometry(0.58, 0.8, 10, 20), base, [0, 0.8, -0.08], [1.1, 1, 1.28]).material = hide;
     addMesh(companion, new THREE.SphereGeometry(0.52, 24, 18), base, [0, 1.5, 0.3], [1, 0.9, 0.96]).material = hide;
     addMesh(companion, new THREE.SphereGeometry(0.28, 20, 14), dark, [0, 1.3, 0.77], [1, 0.7, 0.55]);
     addMesh(companion, new THREE.SphereGeometry(0.06, 14, 10), 0x11131c, [0, 1.27, 1.03], [1, 0.7, 0.55]);
     [-1, 1].forEach((side) => {
-      addMesh(companion, new THREE.SphereGeometry(0.095, 16, 12), 0xf7f5ed, [side * 0.19, 1.58, 0.74], [1, 0.86, 0.45]);
-      addMesh(companion, new THREE.SphereGeometry(0.045, 14, 10), accent, [side * 0.19, 1.58, 0.81], [1, 1, 0.45]);
+      addMesh(companion, new THREE.SphereGeometry(0.12, 16, 12), 0xf7f5ed, [side * 0.2, 1.58, 0.74], [1, 1.05, 0.45]);
+      addMesh(companion, new THREE.SphereGeometry(0.066, 14, 10), accent, [side * 0.2, 1.58, 0.81], [1, 1, 0.45]);
+      addMesh(companion, new THREE.SphereGeometry(0.025, 12, 8), 0xffffff, [side * 0.2 - 0.018, 1.62, 0.845], [1, 1, 0.35]);
       addMesh(companion, new THREE.CapsuleGeometry(0.1, 0.72, 8, 14), dark, [side * 0.42, 0.38, 0.26], [1, 1, 1], [0.08, 0, side * -0.03]);
       addMesh(companion, new THREE.CapsuleGeometry(0.1, 0.72, 8, 14), dark, [side * 0.42, 0.38, -0.4], [1, 1, 1], [-0.08, 0, side * 0.03]);
       addMesh(companion, new THREE.ConeGeometry(0.22, 0.74, 10), accent, [side * 0.37, 1.94, 0.24], [1, 1, 1], [0, 0, side * -0.25]);
@@ -392,12 +421,12 @@ export class RiftWorld {
           [0.92, 1, 0.18],
           [-0.15, 0, side * -0.88],
         );
-        wing.material = new THREE.MeshStandardMaterial({
+        wing.material = new THREE.MeshToonMaterial({
           color: accent,
-          roughness: 0.72,
           transparent: true,
           opacity: 0.72,
           side: THREE.DoubleSide,
+          gradientMap: toonGradient,
         });
       });
     } else if (element === "Ice") {
@@ -441,6 +470,7 @@ export class RiftWorld {
     companion.userData.animateTail = tail;
     companion.userData.element = element;
     companion.scale.setScalar(0.9);
+    addOutline(companion, 1.05);
     return companion;
   }
 
@@ -638,6 +668,9 @@ export class RiftWorld {
     addMesh(npc, new THREE.CapsuleGeometry(0.16, 0.52, 8, 14), coat, [0, 2.9, 0], [1, 1, 0.85], [0, 0, 0]);
     addMesh(npc, new THREE.BoxGeometry(0.88, 0.24, 0.18), 0x322920, [0, 2.04, 0.36], [1, 1, 1]);
     addMesh(npc, new THREE.TorusGeometry(0.1, 0.012, 6, 14, Math.PI), 0x6f423f, [0, 3.36, 0.32], [1, 0.55, 1], [0, 0, Math.PI]);
+    addMesh(npc, new THREE.SphereGeometry(0.12, 18, 12), 0xf4a8a8, [-0.24, 3.43, 0.28], [1.25, 0.45, 0.25]);
+    addMesh(npc, new THREE.SphereGeometry(0.12, 18, 12), 0xf4a8a8, [0.24, 3.43, 0.28], [1.25, 0.45, 0.25]);
+    addOutline(npc, 1.04);
     return npc;
   }
 
