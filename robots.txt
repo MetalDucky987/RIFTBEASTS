@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://metalducky987.github.io/RIFTBEASTS/sitemap.xml

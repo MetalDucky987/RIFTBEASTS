@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RIFTBEASTS logo">
+  <defs>
+    <radialGradient id="bg">
+      <stop stop-color="#2d3270"/>
+      <stop offset="1" stop-color="#090a18"/>
+    </radialGradient>
+    <radialGradient id="rift">
+      <stop stop-color="#effcff"/>
+      <stop offset=".22" stop-color="#70d9ff"/>
+      <stop offset=".65" stop-color="#b99cff"/>
+      <stop offset="1" stop-color="#111329" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="248" r="178" fill="url(#rift)"/>
+  <path d="M256 74 405 249 256 427 107 249Z" fill="none" stroke="#b99cff" stroke-width="24"/>
+  <path d="M256 128 356 249 256 369 156 249Z" fill="none" stroke="#70d9ff" stroke-width="18"/>
+  <circle cx="256" cy="249" r="54" fill="#f7f5ff"/>
+  <path d="M230 442h52" stroke="#ffd66b" stroke-width="12" stroke-linecap="round"/>
+</svg>
