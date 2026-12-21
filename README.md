@@ -23,6 +23,7 @@ Then open http://127.0.0.1:8000/.
 
 - Procedural 3D worlds and creatures rendered with WebGL
 - Custom 3D hero with skin, hair style, hair colour, outfit colour, and name
+- Detailed clothing, facial features, layered creature anatomy, elemental wings, crystals, flames, and fur-like accents
 - Third-person avatar movement with keyboard controls
 - Mouse-drag camera rotation and pitch with wheel zoom
 - Walkable world hub with proximity interactions instead of mode selection screens

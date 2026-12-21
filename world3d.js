@@ -38,6 +38,15 @@ function terrainHeight(x, z) {
   return rolling + ridge + valley;
 }
 
+function elementNameFromColor(color) {
+  const normalized = Number(color);
+  const mapping = {
+    0xff876d: "Fire", 0xff6b78: "Dragon", 0x70d9ff: "Ice",
+    0x78dea4: "Nature", 0xffd66b: "Storm", 0xb99cff: "Cosmic",
+  };
+  return mapping[normalized] || "Earth";
+}
+
 function addMesh(group, geometry, color, position, scale, rotation = [0, 0, 0]) {
   const mesh = new THREE.Mesh(geometry, material(color));
   mesh.position.set(...position);
@@ -279,6 +288,8 @@ export class RiftWorld {
       dark: material(0x24273d),
       shoe: new THREE.MeshStandardMaterial({ color: 0x171a23, roughness: 0.9 }),
       eye: new THREE.MeshStandardMaterial({ color: 0x241c1c, roughness: 0.35 }),
+      eyeWhite: new THREE.MeshStandardMaterial({ color: 0xf2eee8, roughness: 0.3 }),
+      leather: new THREE.MeshStandardMaterial({ color: 0x3b2a24, roughness: 0.8 }),
     };
 
     const legs = new THREE.Group();
@@ -290,6 +301,9 @@ export class RiftWorld {
     player.add(legs);
 
     addMesh(player, new THREE.CapsuleGeometry(0.52, 1.35, 9, 16), outfit, [0, 2.42, 0], [0.92, 1, 0.67]).material = this.playerMaterials.outfit;
+    addMesh(player, new THREE.TorusGeometry(0.46, 0.055, 8, 24), 0x3b2a24, [0, 1.98, 0], [1.1, 1.1, 0.7], [Math.PI / 2, 0, 0]).material = this.playerMaterials.leather;
+    addMesh(player, new THREE.BoxGeometry(0.13, 1.48, 0.05), 0xd4b56a, [0, 2.38, 0.38], [1, 1, 1], [0, 0, 0.04]);
+    addMesh(player, new THREE.BoxGeometry(0.68, 0.36, 0.12), 0x2b3448, [0, 2.18, 0.35], [1, 1, 1]);
     addMesh(player, new THREE.SphereGeometry(0.42, 28, 20), skin, [0, 3.68, 0], [0.85, 1.02, 0.84]).material = this.playerMaterials.skin;
     addMesh(player, new THREE.CapsuleGeometry(0.14, 1.1, 8, 14), outfit, [-0.63, 2.42, 0], [1, 1, 0.9], [0, 0, -0.1]).material = this.playerMaterials.outfit;
     addMesh(player, new THREE.CapsuleGeometry(0.14, 1.1, 8, 14), outfit, [0.63, 2.42, 0], [1, 1, 0.9], [0, 0, 0.1]).material = this.playerMaterials.outfit;
@@ -301,8 +315,11 @@ export class RiftWorld {
     player.add(this.hairGroup);
     this.buildHair();
 
-    addMesh(player, new THREE.SphereGeometry(0.038, 14, 10), 0x241c1c, [-0.14, 3.75, 0.35], [1, 1, 0.4]).material = this.playerMaterials.eye;
-    addMesh(player, new THREE.SphereGeometry(0.038, 14, 10), 0x241c1c, [0.14, 3.75, 0.35], [1, 1, 0.4]).material = this.playerMaterials.eye;
+    [-0.14, 0.14].forEach((eyeX) => {
+      addMesh(player, new THREE.SphereGeometry(0.052, 14, 10), 0xf2eee8, [eyeX, 3.75, 0.345], [1, 0.72, 0.3]).material = this.playerMaterials.eyeWhite;
+      addMesh(player, new THREE.SphereGeometry(0.025, 12, 8), 0x241c1c, [eyeX, 3.75, 0.375], [1, 1, 0.45]).material = this.playerMaterials.eye;
+      addMesh(player, new THREE.CapsuleGeometry(0.012, 0.2, 5, 8), 0x392721, [eyeX, 3.86, 0.36], [1, 1, 0.5], [0, 0, Math.PI / 2 + (eyeX < 0 ? 0.08 : -0.08)]);
+    });
     addMesh(player, new THREE.CapsuleGeometry(0.035, 0.12, 6, 10), 0xb4785f, [0, 3.61, 0.39], [0.65, 1, 0.5], [Math.PI / 2, 0, 0]);
     addMesh(player, new THREE.TorusGeometry(0.11, 0.014, 6, 16, Math.PI), 0x6f423f, [0, 3.47, 0.36], [1, 0.55, 1], [0, 0, Math.PI]);
     player.scale.setScalar(0.9);
@@ -336,24 +353,94 @@ export class RiftWorld {
 
   createCompanion(element) {
     const colors = {
-      Earth: [0x78966d, 0xd4b56a],
-      Shadow: [0x665386, 0xc3a3e8],
-      Fire: [0xc96343, 0xffc25f],
-      Ice: [0x8ecbdc, 0xe9ffff],
-      Magic: [0x9b78c5, 0xffe99a],
+      Earth: [0x78966d, 0xd4b56a, 0x354c38],
+      Shadow: [0x665386, 0xc3a3e8, 0x30263f],
+      Fire: [0xc96343, 0xffc25f, 0x57262b],
+      Ice: [0x8ecbdc, 0xe9ffff, 0x456c82],
+      Nature: [0x5e9a62, 0xb9e39a, 0x294b38],
+      Storm: [0x5e79b7, 0xffed77, 0x283b6a],
+      Cosmic: [0x7d67a7, 0x8ff4ff, 0x2e2454],
+      Dragon: [0xb14f5d, 0xffad68, 0x5f2736],
+      Magic: [0x9b78c5, 0xffe99a, 0x4b386d],
     };
-    const [base, accent] = colors[element] || colors.Earth;
+    const [base, accent, dark] = colors[element] || colors.Earth;
     const companion = new THREE.Group();
-    addMesh(companion, new THREE.SphereGeometry(0.78, 16, 12), base, [0, 0.84, 0], [1.1, 0.8, 1.2]);
-    addMesh(companion, new THREE.SphereGeometry(0.62, 16, 12), base, [0, 1.52, 0.22], [1, 0.92, 0.95]);
-    addMesh(companion, new THREE.ConeGeometry(0.25, 0.7, 7), accent, [-0.43, 2.05, 0.2], [1, 1, 1], [0, 0, -0.28]);
-    addMesh(companion, new THREE.ConeGeometry(0.25, 0.7, 7), accent, [0.43, 2.05, 0.2], [1, 1, 1], [0, 0, 0.28]);
-    addMesh(companion, new THREE.SphereGeometry(0.08, 10, 8), 0xffffff, [-0.2, 1.6, 0.72], [1, 1, 0.4]);
-    addMesh(companion, new THREE.SphereGeometry(0.08, 10, 8), 0xffffff, [0.2, 1.6, 0.72], [1, 1, 0.4]);
-    addMesh(companion, new THREE.CylinderGeometry(0.18, 0.22, 0.8, 7), base, [-0.48, 0.38, 0.28], [1, 1, 1]);
-    addMesh(companion, new THREE.CylinderGeometry(0.18, 0.22, 0.8, 7), base, [0.48, 0.38, 0.28], [1, 1, 1]);
+    const hide = new THREE.MeshStandardMaterial({ color: base, roughness: element === "Ice" ? 0.45 : 0.8, metalness: element === "Ice" ? 0.08 : 0 });
+    addMesh(companion, new THREE.CapsuleGeometry(0.58, 0.8, 10, 20), base, [0, 0.8, -0.08], [1.1, 1, 1.28]).material = hide;
+    addMesh(companion, new THREE.SphereGeometry(0.52, 24, 18), base, [0, 1.5, 0.3], [1, 0.9, 0.96]).material = hide;
+    addMesh(companion, new THREE.SphereGeometry(0.28, 20, 14), dark, [0, 1.3, 0.77], [1, 0.7, 0.55]);
+    addMesh(companion, new THREE.SphereGeometry(0.06, 14, 10), 0x11131c, [0, 1.27, 1.03], [1, 0.7, 0.55]);
+    [-1, 1].forEach((side) => {
+      addMesh(companion, new THREE.SphereGeometry(0.095, 16, 12), 0xf7f5ed, [side * 0.19, 1.58, 0.74], [1, 0.86, 0.45]);
+      addMesh(companion, new THREE.SphereGeometry(0.045, 14, 10), accent, [side * 0.19, 1.58, 0.81], [1, 1, 0.45]);
+      addMesh(companion, new THREE.CapsuleGeometry(0.1, 0.72, 8, 14), dark, [side * 0.42, 0.38, 0.26], [1, 1, 1], [0.08, 0, side * -0.03]);
+      addMesh(companion, new THREE.CapsuleGeometry(0.1, 0.72, 8, 14), dark, [side * 0.42, 0.38, -0.4], [1, 1, 1], [-0.08, 0, side * 0.03]);
+      addMesh(companion, new THREE.ConeGeometry(0.22, 0.74, 10), accent, [side * 0.37, 1.94, 0.24], [1, 1, 1], [0, 0, side * -0.25]);
+    });
+    const tail = addMesh(companion, new THREE.CapsuleGeometry(0.11, 1.0, 8, 16), base, [0, 0.85, -1.0], [1, 1, 1], [Math.PI / 2.7, 0, 0]);
+    tail.material = hide;
+    for (let index = 0; index < 3; index += 1) {
+      addMesh(companion, new THREE.ConeGeometry(0.13, 0.36, 8), accent, [0, 1.02 + index * 0.17, -0.76 + index * 0.15], [1, 1, 1], [-Math.PI / 2.8, 0, 0]);
+    }
+    if (["Dragon", "Shadow", "Storm"].includes(element)) {
+      [-1, 1].forEach((side) => {
+        const wing = addMesh(
+          companion,
+          new THREE.ConeGeometry(0.8, 1.65, 4),
+          accent,
+          [side * 0.76, 1.05, -0.38],
+          [0.92, 1, 0.18],
+          [-0.15, 0, side * -0.88],
+        );
+        wing.material = new THREE.MeshStandardMaterial({
+          color: accent,
+          roughness: 0.72,
+          transparent: true,
+          opacity: 0.72,
+          side: THREE.DoubleSide,
+        });
+      });
+    } else if (element === "Ice") {
+      for (let index = 0; index < 7; index += 1) {
+        const crystal = addMesh(
+          companion,
+          new THREE.OctahedronGeometry(0.1, 0),
+          accent,
+          [Math.sin(index * 2.4) * 0.45, 0.95 + (index % 3) * 0.22, Math.cos(index * 2.4) * 0.48],
+          [0.55, 2.1, 0.55],
+        );
+        crystal.material.emissive = new THREE.Color(accent);
+        crystal.material.emissiveIntensity = 0.5;
+      }
+    } else if (element === "Fire") {
+      for (let index = 0; index < 5; index += 1) {
+        const flame = addMesh(
+          companion,
+          new THREE.ConeGeometry(0.12, 0.55, 7),
+          accent,
+          [(index - 2) * 0.12, 1.22 + (index % 2) * 0.13, -0.78],
+          [1, 1, 1],
+          [-Math.PI / 2.5, 0, 0],
+        );
+        flame.material.emissive = new THREE.Color(0xff6638);
+        flame.material.emissiveIntensity = 1.1;
+      }
+    } else {
+      for (let index = 0; index < 14; index += 1) {
+        const angle = index / 14 * Math.PI * 2;
+        addMesh(
+          companion,
+          new THREE.ConeGeometry(0.045, 0.26, 5),
+          accent,
+          [Math.sin(angle) * 0.48, 1.82 + Math.sin(index * 2) * 0.08, 0.2 + Math.cos(angle) * 0.45],
+          [1, 1, 1],
+          [Math.cos(angle) * 0.35, 0, Math.sin(angle) * 0.35],
+        );
+      }
+    }
+    companion.userData.animateTail = tail;
     companion.userData.element = element;
-    companion.scale.setScalar(0.82);
+    companion.scale.setScalar(0.9);
     return companion;
   }
 
@@ -437,21 +524,32 @@ export class RiftWorld {
     this.interactionPoints = points.map((point) => {
       const group = new THREE.Group();
       const color = point.color || 0x70d9ff;
-      const marker = addMesh(group, new THREE.TorusGeometry(0.72, 0.07, 8, 32), color, [0, 1.7, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
-      marker.material.emissive = new THREE.Color(color);
-      marker.material.emissiveIntensity = 1.2;
-      const beacon = addMesh(group, new THREE.CylinderGeometry(0.45, 0.8, 0.28, 18), color, [0, 0.14, 0], [1, 1, 1]);
-      beacon.material.transparent = true;
-      beacon.material.opacity = 0.58;
-      beacon.material.emissive = new THREE.Color(color);
-      beacon.material.emissiveIntensity = 0.7;
+      const marker = this.createInteractionGlow(group, color);
       this.buildInteractionLandmark(group, point.kind, color);
       group.position.set(...point.position);
       group.userData = { ...point };
       this.world.add(group);
-      return { ...point, group, marker, beacon };
+      return { ...point, group, marker };
     });
     this.onInteraction = onInteraction;
+  }
+
+  createInteractionGlow(group, color) {
+    const marker = new THREE.Group();
+    for (let index = 0; index < 7; index += 1) {
+      const angle = index * Math.PI * 2 / 7;
+      const spark = addMesh(
+        marker,
+        new THREE.OctahedronGeometry(0.055 + (index % 2) * 0.035, 0),
+        color,
+        [Math.cos(angle) * 1.15, 2.2 + (index % 2) * 0.3, Math.sin(angle) * 1.15],
+        [1, 1.4, 1],
+      );
+      spark.material.emissive = new THREE.Color(color);
+      spark.material.emissiveIntensity = 1.8;
+    }
+    group.add(marker);
+    return marker;
   }
 
   configureMinimap(points, bounds = 44, enabled = true) {
@@ -481,21 +579,46 @@ export class RiftWorld {
       const npc = this.createNpc(color);
       group.add(npc);
     } else if (kind === "cards") {
-      const pack = addMesh(group, new THREE.BoxGeometry(1.05, 1.45, 0.16), 0x332a68, [0, 1.2, 0], [1, 1, 1], [-0.1, 0.2, -0.08]);
-      pack.material.emissive = new THREE.Color(color);
-      pack.material.emissiveIntensity = 0.28;
-      addMesh(group, new THREE.OctahedronGeometry(0.3, 0), color, [0, 1.2, 0.13], [1, 1.4, 0.35]);
+      addMesh(group, new THREE.BoxGeometry(2.6, 0.12, 1.2), 0x5b3b29, [0, 0.72, 0], [1, 1, 1]);
+      addMesh(group, new THREE.BoxGeometry(0.13, 0.85, 0.13), 0x412d22, [-1.05, 0.35, -0.42], [1, 1, 1]);
+      addMesh(group, new THREE.BoxGeometry(0.13, 0.85, 0.13), 0x412d22, [1.05, 0.35, -0.42], [1, 1, 1]);
+      addMesh(group, new THREE.BoxGeometry(0.13, 0.85, 0.13), 0x412d22, [-1.05, 0.35, 0.42], [1, 1, 1]);
+      addMesh(group, new THREE.BoxGeometry(0.13, 0.85, 0.13), 0x412d22, [1.05, 0.35, 0.42], [1, 1, 1]);
+      for (let index = 0; index < 5; index += 1) {
+        addMesh(group, new THREE.BoxGeometry(0.32, 0.48, 0.06), index % 2 ? color : 0x332a68, [-0.85 + index * 0.42, 1.0, 0.15], [1, 1, 1], [-0.15, 0, -0.12 + index * 0.05]);
+      }
+      const trader = this.createNpc(color);
+      trader.scale.setScalar(0.72);
+      trader.position.set(0, 0.8, -0.9);
+      group.add(trader);
     } else if (kind === "tower") {
-      addMesh(group, new THREE.CylinderGeometry(0.75, 1.0, 2.3, 7), 0x464a63, [0, 1.15, 0], [1, 1, 1]);
-      addMesh(group, new THREE.ConeGeometry(0.9, 0.75, 7), color, [0, 2.68, 0], [1, 1, 1]);
+      addMesh(group, new THREE.CylinderGeometry(1.2, 1.55, 3.8, 12), 0x515367, [0, 1.9, 0], [1, 1, 1]);
+      addMesh(group, new THREE.ConeGeometry(1.5, 1.0, 12), color, [0, 4.25, 0], [1, 1, 1]);
+      addMesh(group, new THREE.BoxGeometry(0.42, 1.8, 0.24), 0x171827, [0, 0.9, 1.16], [1, 1, 1]);
+      [-0.65, 0.65].forEach((x) => addMesh(group, new THREE.BoxGeometry(0.28, 0.48, 0.22), color, [x, 2.5, 1.12], [1, 1, 1]));
     } else if (kind === "portal") {
-      addMesh(group, new THREE.TorusGeometry(0.92, 0.14, 8, 30), color, [0, 1.3, 0], [1, 1, 1]);
-      const glow = addMesh(group, new THREE.CircleGeometry(0.78, 30), color, [0, 1.3, 0], [1, 1, 1]);
+      addMesh(group, new THREE.CylinderGeometry(0.38, 0.52, 3.2, 12), 0x5b5d64, [-1.3, 1.6, 0], [1, 1, 1], [0, 0, -0.05]);
+      addMesh(group, new THREE.CylinderGeometry(0.38, 0.52, 3.2, 12), 0x5b5d64, [1.3, 1.6, 0], [1, 1, 1], [0, 0, 0.05]);
+      addMesh(group, new THREE.TorusGeometry(1.3, 0.2, 10, 30, Math.PI), 0x676972, [0, 2.75, 0], [1, 1, 1]);
+      const glow = addMesh(group, new THREE.CircleGeometry(1.08, 32), color, [0, 1.52, 0], [1, 1.25, 1]);
       glow.material.transparent = true;
-      glow.material.opacity = 0.34;
+      glow.material.opacity = 0.25;
+      glow.material.emissive = new THREE.Color(color);
+      glow.material.emissiveIntensity = 1.4;
+    } else if (kind === "creature") {
+      const creature = this.createCompanion(elementNameFromColor(color));
+      creature.scale.setScalar(0.94);
+      group.add(creature);
+    } else if (kind === "tracker") {
+      addMesh(group, new THREE.BoxGeometry(1.35, 0.55, 0.85), 0x5c4030, [0, 0.3, 0], [1, 1, 1]);
+      addMesh(group, new THREE.CylinderGeometry(0.04, 0.04, 1.15, 8), 0x30343c, [0.2, 0.85, -0.1], [1, 1, 1], [0, 0, -0.6]);
+      addMesh(group, new THREE.TorusGeometry(0.26, 0.035, 8, 20), 0xcaa85f, [0.5, 1.3, -0.1], [1, 1, 1], [Math.PI / 2, 0, 0]);
+      for (let index = 0; index < 5; index += 1) {
+        addMesh(group, new THREE.SphereGeometry(0.08, 10, 7), 0x8b6848, [-0.7 + index * 0.32, 0.62 + (index % 2) * 0.08, 0.28], [1.3, 0.5, 1]);
+      }
     } else {
-      addMesh(group, new THREE.OctahedronGeometry(0.7, 0), color, [0, 1.2, 0], [1, 1.65, 1]);
-      addMesh(group, new THREE.CylinderGeometry(0.08, 0.08, 1.6, 7), 0x665c50, [0, 0.8, 0], [1, 1, 1]);
+      addMesh(group, new THREE.CylinderGeometry(0.32, 0.42, 1.2, 10), 0x695440, [0, 0.6, 0], [1, 1, 1]);
+      addMesh(group, new THREE.SphereGeometry(0.48, 18, 12), 0x4f7e4f, [0, 1.35, 0], [1.2, 0.65, 1.2]);
     }
   }
 
@@ -511,6 +634,8 @@ export class RiftWorld {
     addMesh(npc, new THREE.SphereGeometry(0.39, 20, 14), 0x30231f, [0, 3.76, -0.08], [1, 0.7, 1]);
     addMesh(npc, new THREE.SphereGeometry(0.035, 12, 8), 0x211b1b, [-0.13, 3.58, 0.31], [1, 1, 0.4]);
     addMesh(npc, new THREE.SphereGeometry(0.035, 12, 8), 0x211b1b, [0.13, 3.58, 0.31], [1, 1, 0.4]);
+    addMesh(npc, new THREE.CapsuleGeometry(0.16, 0.52, 8, 14), coat, [0, 2.9, 0], [1, 1, 0.85], [0, 0, 0]);
+    addMesh(npc, new THREE.BoxGeometry(0.88, 0.24, 0.18), 0x322920, [0, 2.04, 0.36], [1, 1, 1]);
     addMesh(npc, new THREE.TorusGeometry(0.1, 0.012, 6, 14, Math.PI), 0x6f423f, [0, 3.36, 0.32], [1, 0.55, 1], [0, 0, Math.PI]);
     return npc;
   }
@@ -615,6 +740,9 @@ export class RiftWorld {
     this.rift.position.y = 8 + Math.sin(elapsed * 1.4) * 0.3;
     if (this.clouds) this.clouds.position.x = Math.sin(elapsed * 0.01) * 8;
     this.companion.position.y = terrainHeight(this.companion.position.x, this.companion.position.z) + Math.sin(elapsed * 3) * 0.08;
+    if (this.companion.userData.animateTail) {
+      this.companion.userData.animateTail.rotation.z = Math.sin(elapsed * 3.5) * 0.12;
+    }
     this.opponents.children.forEach((opponent, index) => {
       opponent.position.y = Math.sin(elapsed * 2.2 + index) * 0.12;
     });
@@ -622,8 +750,7 @@ export class RiftWorld {
     let nearestDistance = Infinity;
     this.interactionPoints.forEach((point, index) => {
       point.marker.rotation.z += delta * 0.65;
-      point.marker.position.y = 1.7 + Math.sin(elapsed * 2.5 + index) * 0.12;
-      point.beacon.scale.setScalar(1 + Math.sin(elapsed * 2.2 + index) * 0.08);
+      point.marker.position.y = Math.sin(elapsed * 2.5 + index) * 0.12;
       point.group.position.y = terrainHeight(point.group.position.x, point.group.position.z);
       const distance = point.group.position.distanceTo(this.player.position);
       if (distance < 7.5 && distance < nearestDistance) {

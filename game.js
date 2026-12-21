@@ -40,7 +40,7 @@ function showWorldHub() {
   riftWorld.setScene("mode");
   riftWorld.teleport([0, 0, 8]);
   const hubPoints = [
-    { key: "story", label: "Begin the Champion Trial", kind: "trainer", color: 0x70d9ff, position: [-11, 0, -3] },
+    { key: "story", label: "Talk to the Rift Champion guide", kind: "trainer", color: 0x70d9ff, position: [-11, 0, -3] },
     { key: "free", label: "Explore the wild biomes", kind: "portal", color: 0x78dea4, position: [11, 0, -3] },
     { key: "cards", label: "Open the Rifter Card Market", kind: "cards", color: 0xffd66b, position: [-8, 0, 15] },
     { key: "tower", label: "Enter the Rift Tower", kind: "tower", color: 0xb99cff, position: [8, 0, 15] },
@@ -1357,7 +1357,7 @@ function showFreeBiome(biome) {
   `);
   const points = [
     { key: "search", label: "Find a wild rifter", kind: "creature", color: 0x70d9ff, position: [centerX - 10, 0, centerZ - 3] },
-    { key: "track", label: `Track ${biome.creature}`, kind: "creature", color: 0xffd66b, position: [centerX + 9, 0, centerZ - 3] },
+    { key: "track", label: `Inspect ${biome.creature} tracks`, kind: "tracker", color: 0xffd66b, position: [centerX + 9, 0, centerZ - 3] },
     { key: "observe", label: "Observe the creature trails", kind: "portal", color: 0x78dea4, position: [centerX, 0, centerZ - 13] },
     { key: "team", label: "Check your rifter team", kind: "trainer", color: 0xb99cff, position: [centerX - 10, 0, centerZ + 16] },
     { key: "inventory", label: "Open your inventory", kind: "cards", color: 0xffd66b, position: [centerX + 10, 0, centerZ + 16] },
