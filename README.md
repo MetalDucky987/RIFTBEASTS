@@ -29,6 +29,9 @@ Then open http://127.0.0.1:8000/.
 - Walkable world hub with proximity interactions instead of mode selection screens
 - Physical interaction points for trainers, biomes, card packs, tracks, and portals
 - Expanded connected world with eight biomes, twenty-four interactive sub-biomes, height-mapped terrain, vegetation, rocks, and weather detail
+- Large biome regions with camps, supply stations, ancient ruins, Rift Gates, guardian halls, and no encounter menus
+- Ground and flying wild rifters roaming through each biome
+- Rift Orb captures with health-based odds, throw animations, multiple shakes, escapes, and team registration
 - Live mini map showing the player and nearby destinations
 - Story campaign with seven trainers and hidden-rift trials
 - Free Roam with elemental biomes, captures, and guardians

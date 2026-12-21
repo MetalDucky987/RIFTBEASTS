@@ -529,7 +529,8 @@ export class RiftWorld {
       group.position.set(...point.position);
       group.userData = { ...point };
       this.world.add(group);
-      return { ...point, group, marker };
+      const roamingOrigin = group.position.clone();
+      return { ...point, group, marker, roamingOrigin, roamingPhase: point.position[0] * 0.11 + point.position[2] * 0.07 };
     });
     this.onInteraction = onInteraction;
   }
@@ -709,6 +710,63 @@ export class RiftWorld {
     this.companion.rotation.y = this.player.rotation.y;
   }
 
+  playRiftOrbCapture({ shakes = 3, success = false, duration = 2600 } = {}, onComplete) {
+    if (this.captureOrb) {
+      this.world.remove(this.captureOrb);
+      this.captureOrb = null;
+    }
+    const orb = new THREE.Group();
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 28, 20),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x70d9ff,
+        roughness: 0.22,
+        metalness: 0.22,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+      }),
+    );
+    orb.add(shell);
+    const ring = addMesh(orb, new THREE.TorusGeometry(0.39, 0.07, 10, 32), 0xb99cff, [0, 0, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+    ring.material.emissive = new THREE.Color(0xb99cff);
+    ring.material.emissiveIntensity = 1.2;
+    const core = addMesh(orb, new THREE.CircleGeometry(0.12, 24), 0xf7f5ff, [0, 0, 0.34], [1, 1, 1]);
+    core.material.emissive = new THREE.Color(0xf7f5ff);
+    const startPosition = this.player.position.clone().add(new THREE.Vector3(-1.2, 2.5, 0));
+    orb.position.copy(startPosition);
+    this.world.add(orb);
+    this.captureOrb = orb;
+
+    const start = performance.now();
+    const target = new THREE.Vector3(0, terrainHeight(0, -8) + 1.4, -8);
+    const animate = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      if (progress < 0.42) {
+        const throwProgress = progress / 0.42;
+        orb.position.lerpVectors(startPosition, target, throwProgress);
+        orb.position.y += Math.sin(throwProgress * Math.PI) * 0.8;
+        orb.rotation.x += 0.28;
+        orb.rotation.z += 0.34;
+      } else if (progress < 0.9) {
+        const shakeProgress = (progress - 0.42) / 0.48;
+        orb.position.copy(target);
+        orb.rotation.z = Math.sin(shakeProgress * Math.PI * 2 * shakes) * 0.28;
+        ring.rotation.z += 0.08;
+        ring.material.emissiveIntensity = 1 + Math.sin(shakeProgress * Math.PI * 2 * shakes) * 0.8;
+      } else {
+        orb.position.copy(target);
+        orb.scale.setScalar(success ? 1 + Math.sin((progress - 0.9) * 10 * Math.PI) * 0.16 : 0.7 + progress * 0.3);
+      }
+      if (progress < 1) requestAnimationFrame(animate);
+      else {
+        this.world.remove(orb);
+        this.captureOrb = null;
+        onComplete();
+      }
+    };
+    requestAnimationFrame(animate);
+  }
+
   isDown(...keys) {
     return keys.some((key) => this.keys.has(key));
   }
@@ -749,11 +807,20 @@ export class RiftWorld {
     let nearest = null;
     let nearestDistance = Infinity;
     this.interactionPoints.forEach((point, index) => {
+      if (point.roaming) {
+        const angle = elapsed * point.speed + point.roamingPhase;
+        const radius = 7.5 + (index % 3) * 2.2;
+        point.group.position.x = point.roamingOrigin.x + Math.sin(angle) * radius;
+        point.group.position.z = point.roamingOrigin.z + Math.cos(angle) * radius;
+        point.group.position.y = terrainHeight(point.group.position.x, point.group.position.z)
+          + (point.flying ? 4.5 + Math.sin(elapsed * 2 + index) * 1.1 : 0);
+        point.group.rotation.y = angle + Math.PI / 2;
+      }
       point.marker.rotation.z += delta * 0.65;
       point.marker.position.y = Math.sin(elapsed * 2.5 + index) * 0.12;
-      point.group.position.y = terrainHeight(point.group.position.x, point.group.position.z);
+      if (!point.roaming) point.group.position.y = terrainHeight(point.group.position.x, point.group.position.z);
       const distance = point.group.position.distanceTo(this.player.position);
-      if (distance < 7.5 && distance < nearestDistance) {
+      if (distance < 9 && distance < nearestDistance) {
         nearest = point;
         nearestDistance = distance;
       }
@@ -766,6 +833,8 @@ export class RiftWorld {
       }));
     }
     if (this.mapEnabled) {
+      this.host.dataset.playerX = this.player.position.x.toFixed(1);
+      this.host.dataset.playerZ = this.player.position.z.toFixed(1);
       this.host.dispatchEvent(new CustomEvent("mapmove", {
         detail: {
           player: [this.player.position.x, this.player.position.z],

@@ -148,6 +148,7 @@ const state = {
   heroMaxHealth: 100,
   heroAttack: 18,
   potions: 3,
+  riftOrbs: 10,
   team: [],
   activeIndex: 0,
   badges: [],
@@ -1280,7 +1281,7 @@ function showSubBiome(biome, subIndex) {
   const [name, description] = biome.subBiomes[subIndex];
   const [centerX, centerZ] = biomeCenters[freeBiomes.indexOf(biome)];
   const angle = (subIndex * Math.PI * 2) / biome.subBiomes.length - Math.PI / 2;
-  riftWorld.teleport([centerX + Math.cos(angle) * 17, 0, centerZ + Math.sin(angle) * 17]);
+  state.freeBiomeName = biome.name;
   setView(`
     <div class="world-hud">
       <div class="world-title">
@@ -1290,14 +1291,40 @@ function showSubBiome(biome, subIndex) {
       </div>
     </div>
   `);
+  riftWorld.teleport([centerX + Math.cos(angle) * 17, 0, centerZ + Math.sin(angle) * 17]);
+  const subCenterX = centerX + Math.cos(angle) * 38;
+  const subCenterZ = centerZ + Math.sin(angle) * 38;
   const points = [
-    { key: "search", label: `Search for a rifter in ${name}`, kind: "creature", color: 0x70d9ff, position: [centerX + Math.cos(angle) * 17 - 8, 0, centerZ + Math.sin(angle) * 17] },
-    { key: "observe", label: `Observe ${name}`, kind: "portal", color: 0x78dea4, position: [centerX + Math.cos(angle) * 17 + 8, 0, centerZ + Math.sin(angle) * 17] },
+    ...Array.from({ length: 4 }, (_, index) => ({
+      key: `sub-wild:${index}`,
+      label: index === 0 ? `Approach ${biome.creature}` : `Approach a wild ${biome.element} rifter`,
+      mapLabel: index === 0 ? biome.creature : `${biome.element} Rifter`,
+      creatureName: index === 0 ? biome.creature : `${name} ${biome.element} Rifter`,
+      kind: "creature",
+      roaming: true,
+      flying: biome.element === "Storm" || biome.element === "Cosmic" || index % 3 === 0,
+      speed: 0.15 + index * 0.018,
+      color: Number.parseInt(elementHex(biome.element).slice(1), 16),
+      position: [
+        subCenterX + Math.cos(index * Math.PI / 2) * 22,
+        0,
+        subCenterZ + Math.sin(index * Math.PI / 2) * 22,
+      ],
+    })),
+    { key: "supply", label: `Inspect the ${name} supply cache`, kind: "cards", color: 0xffd66b, position: [subCenterX - 19, 0, subCenterZ + 14] },
+    { key: "ruins", label: `Enter the ${name} landmark`, kind: "tower", color: 0x70d9ff, position: [subCenterX + 18, 0, subCenterZ - 12] },
     { key: "return-biome", label: `Return to ${biome.name}`, kind: "portal", color: 0xb99cff, position: [centerX, 0, centerZ] },
   ];
   riftWorld.setInteractionPoints(points, (point) => {
-    if (point.key === "search") startWildSearch(biome, true);
+    if (point.key.startsWith("sub-wild:")) {
+      startWildBattle(clonePet({
+        name: point.creatureName,
+        element: biome.element,
+        health: randomInt(110, 165),
+      }));
+    }
     else if (point.key === "return-biome") showFreeBiome(biome);
+    else if (point.key === "supply") showInventory();
     else state.battleLog = description;
   });
   riftWorld.configureMinimap(points.concat([{ key: "sub-current", label: name, position: [riftWorld.player.position.x, 0, riftWorld.player.position.z], color: 0xffffff }]), 125);
@@ -1345,38 +1372,63 @@ function showFreeRoamMenuLegacy() {
 
 function showFreeBiome(biome) {
   const [centerX, centerZ] = biomeCenters[freeBiomes.indexOf(biome)];
-  riftWorld.teleport([centerX, 0, centerZ + 8]);
+  state.freeBiomeName = biome.name;
   setView(`
     <div class="world-hud">
       <div class="world-title">
         <p class="eyebrow">${biome.element} biome</p>
         <h2>${biome.name}</h2>
-        <p>Approach tracks, a wild rifter, the guardian, or the return portal.</p>
+        <p>Follow roaming rifters, explore the structures, and weaken one in battle before using a Rift Orb.</p>
       </div>
     </div>
   `);
-  const points = [
-    { key: "search", label: "Find a wild rifter", kind: "creature", color: 0x70d9ff, position: [centerX - 10, 0, centerZ - 3] },
-    { key: "track", label: `Inspect ${biome.creature} tracks`, kind: "tracker", color: 0xffd66b, position: [centerX + 9, 0, centerZ - 3] },
-    { key: "observe", label: "Observe the creature trails", kind: "portal", color: 0x78dea4, position: [centerX, 0, centerZ - 13] },
-    { key: "team", label: "Check your rifter team", kind: "trainer", color: 0xb99cff, position: [centerX - 10, 0, centerZ + 16] },
-    { key: "inventory", label: "Open your inventory", kind: "cards", color: 0xffd66b, position: [centerX + 10, 0, centerZ + 16] },
-    { key: "return", label: "Return to the world map", kind: "portal", color: 0x70d9ff, position: [centerX, 0, centerZ + 24] },
+  riftWorld.teleport([centerX, 0, centerZ + 18]);
+  const roamingCreatures = [
+    [biome.creature, 0],
+    [`${biome.element} Prowler`, 1],
+    [`${biome.name.split(" ")[0]} Rifter`, 2],
+    [`Wild ${biome.creature}`, 3],
+    [`Young ${biome.element} Rifter`, 4],
+  ].map(([name, index]) => {
+    const angle = (index / 5) * Math.PI * 2;
+    return {
+      key: `wild:${index}`,
+      label: `Approach ${name}`,
+      mapLabel: name,
+      kind: "creature",
+      creatureName: name,
+      roaming: true,
+      flying: biome.element === "Storm" || biome.element === "Cosmic" || (biome.element === "Dragon" && index % 2 === 0),
+      speed: 0.13 + index * 0.015,
+      color: Number.parseInt(elementHex(biome.element).slice(1), 16),
+      position: index === 0
+        ? [centerX, 0, centerZ + 8]
+        : [centerX + Math.cos(angle) * 33, 0, centerZ + Math.sin(angle) * 33],
+    };
+  });
+  const structurePoints = [
+    { key: "camp", label: "Check your rifter team at camp", mapLabel: "Rifter Camp", kind: "trainer", color: 0xb99cff, position: [centerX - 28, 0, centerZ + 20] },
+    { key: "inventory", label: "Open the supply station", mapLabel: "Supply Station", kind: "cards", color: 0xffd66b, position: [centerX + 28, 0, centerZ + 20] },
+    { key: "ruins", label: "Explore the ancient ruins", mapLabel: "Ancient Ruins", kind: "tower", color: 0x70d9ff, position: [centerX, 0, centerZ - 34] },
+    { key: "return", label: "Leave through the Rift Gate", mapLabel: "Rift Gate", kind: "portal", color: 0x70d9ff, position: [centerX, 0, centerZ + 39] },
   ];
   if (!state.defeatedVillains.includes(biome.name)) {
-    points.push({ key: "villain", label: "Challenge the biome guardian", kind: "trainer", color: 0xff6b78, position: [centerX, 0, centerZ + 1] });
+    structurePoints.push({ key: "villain", label: "Challenge the biome guardian", mapLabel: "Guardian Hall", kind: "trainer", color: 0xff6b78, position: [centerX, 0, centerZ - 8] });
   }
+  const points = [...roamingCreatures, ...structurePoints];
   riftWorld.setInteractionPoints(points, (point) => {
-    if (point.key === "search") startWildSearch(biome);
-    else if (point.key === "track") startWildSearch(biome, true);
+    if (point.key.startsWith("wild:")) {
+      startWildBattle(clonePet({
+        name: point.creatureName,
+        element: biome.element,
+        health: randomInt(95, 145),
+      }));
+    }
     else if (point.key === "villain") startBiomeVillain(biome);
-    else if (point.key === "team") showTeam();
+    else if (point.key === "camp") showTeam();
     else if (point.key === "inventory") showInventory();
     else if (point.key === "return") showFreeRoam();
-    else {
-      state.battleLog = `You study the trails. A ${biome.element.toLowerCase()}-type creature is nearby.`;
-      showFreeBiome(biome);
-    }
+    else state.battleLog = `You explore the old structure and discover fresh rifter tracks.`;
   });
   riftWorld.configureMinimap(points, 125);
   miniMapArea.textContent = biome.name;
@@ -1449,6 +1501,7 @@ function showInventory() {
         <article class="team-card">
           <span class="element">Supplies</span>
           <h3>Potions: ${state.potions}</h3>
+          <p class="subtitle">Rift Orbs: ${state.riftOrbs}</p>
           <p class="subtitle">Hero attack: ${state.heroAttack}</p>
         </article>
         <article class="team-card">
@@ -1466,6 +1519,7 @@ function showInventory() {
 
 function startWildBattle(wild) {
   state.capturedInBattle = { ...wild, health: wild.maxHealth };
+  state.currentBiome = state.currentBiome || "Rift Kingdom";
   state.trainerName = "Wild Rifter";
   state.trainerTitle = "Free Roam Encounter";
   state.enemyDamageBonus = 0;
@@ -1774,6 +1828,9 @@ function renderBattle() {
         ${pet.attackUsed ? "" : '<button class="button" id="rifter-ability">3. USE A RIFTER ABILITY</button>'}
         ${state.team.filter((candidate) => candidate.health > 0).length > 1 ? '<button class="button" id="switch">4. SWITCH RIFTER</button>' : ""}
         <button class="button" id="battle-cheat">CHEAT CODE</button>
+        ${state.mode === "free" && state.trainerTitle === "Free Roam Encounter"
+          ? `<button class="button primary capture-button" id="throw-rift-orb">THROW RIFT ORB (${state.riftOrbs})</button>`
+          : ""}
       </div>
     </div>
   `);
@@ -1786,6 +1843,11 @@ function renderBattle() {
   if (switchButton) switchButton.addEventListener("click", renderSwitch);
   document.querySelector("#battle-inventory").addEventListener("click", showBattleInventory);
   document.querySelector("#battle-cheat").addEventListener("click", showBattleCheat);
+  const captureButton = document.querySelector("#throw-rift-orb");
+  if (captureButton) {
+    captureButton.disabled = state.riftOrbs <= 0;
+    captureButton.addEventListener("click", throwRiftOrb);
+  }
   if (state.switchFx) {
     const playerSprite = document.querySelector(".player-sprite");
     if (playerSprite) playerSprite.classList.add("pokemon-switch-in");
@@ -1843,6 +1905,7 @@ function showBattleInventory() {
         <article class="team-card">
           <span class="element">Supplies</span>
           <h3>Potions: ${state.potions}</h3>
+          <p class="subtitle">Rift Orbs: ${state.riftOrbs}</p>
           <p class="subtitle">Hero health: ${state.heroHealth}/${state.heroMaxHealth}</p>
         </article>
         <article class="team-card">
@@ -2095,6 +2158,57 @@ function usePotion() {
   renderBattle();
 }
 
+function throwRiftOrb() {
+  if (state.mode !== "free" || state.riftOrbs <= 0) return;
+  const enemy = state.enemies[state.enemyIndex];
+  if (!enemy || enemy.health <= 0 || !state.capturedInBattle) return;
+  state.riftOrbs -= 1;
+  const healthRatio = enemy.health / enemy.maxHealth;
+  const captureChance = Math.min(0.9, 0.15 + (1 - healthRatio) * 0.75);
+  const succeeded = Math.random() < captureChance;
+  const shakes = succeeded ? randomInt(2, 3) : randomInt(1, 2);
+  state.battleLog = `${state.playerName} throws a Rift Orb!`;
+  renderBattle();
+  riftWorld.playRiftOrbCapture({
+    shakes,
+    success: succeeded,
+    duration: 700 + shakes * 520,
+  }, () => {
+    if (succeeded) {
+      const captured = clonePet(state.capturedInBattle);
+      captured.health = Math.max(1, Math.round(captured.maxHealth * 0.15));
+      if (!state.team.some((pet) => pet.name === captured.name)) state.team.push(captured);
+      state.battleLog = `Rift capture complete! ${captured.name} joined your team.`;
+      showWildCaptureResult(captured, true);
+    } else {
+      state.battleLog = `${enemy.name} broke free! Lower its health before trying another Rift Orb.`;
+      riftWorld.setBattle(state.team[state.activeIndex], enemy);
+      window.setTimeout(() => enemyTurn(enemy), 500);
+    }
+  });
+}
+
+function showWildCaptureResult(captured, capturedByOrb) {
+  setView(`
+    <div class="center-view">
+      <div class="choice-card capture-result ${capturedByOrb ? "capture-success" : ""}">
+        <div class="rift-orb-icon" aria-hidden="true"><span></span></div>
+        <p class="eyebrow">Rifter registered</p>
+        <h2>${captured.name} CAPTURED</h2>
+        <p class="subtitle">${captured.name} joined your team. Rift Orbs remaining: ${state.riftOrbs}.</p>
+        <div class="actions">
+          <button class="button primary" id="capture-continue">RETURN TO ${state.freeBiomeName?.toUpperCase() || "FREE ROAM"}</button>
+        </div>
+      </div>
+    </div>
+  `);
+  document.querySelector("#capture-continue").addEventListener("click", () => {
+    const biome = freeBiomes.find((candidate) => candidate.name === state.freeBiomeName);
+    if (biome) showFreeBiome(biome);
+    else showFreeRoam();
+  });
+}
+
 function renderSwitch() {
   const aliveTeam = state.team
     .map((pet, index) => ({ pet, index }))
@@ -2137,14 +2251,12 @@ function winBattle() {
       }
     }
     const captured = state.capturedInBattle;
-    if (captured && !state.team.some((pet) => pet.name === captured.name)) {
-      state.team.push(clonePet(captured));
-    }
     setView(`
       <div class="center-view">
         <div class="choice-card">
           <p class="eyebrow">Wild encounter complete</p>
-          <h2>${captured ? captured.name + " JOINED YOUR TEAM" : "RIFTER DEFEATED"}</h2>
+          <h2>${captured ? captured.name + " DEFEATED" : "RIFTER DEFEATED"}</h2>
+          <p class="subtitle">${captured ? "A wild rifter must be weakened and captured with a Rift Orb. It was not added to your team." : "The guardian was defeated."}</p>
           <p class="subtitle">Your surviving rifters recover 25% health.</p>
           <div class="actions">
             <button class="button primary" id="return-roam">RETURN TO FREE ROAM</button>
@@ -2384,6 +2496,7 @@ function showCredits() {
     state.enemyDamageBonus = 0;
     state.replay = false;
     state.defeatedVillains = [];
+    state.riftOrbs = 10;
     state.freeBiomeName = null;
     state.potions = 3;
     showModeMenu();
